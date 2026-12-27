@@ -80,6 +80,9 @@ jobs:
       - name: Restore the backup
         run: |
           sudo -E bash deploy/restore.sh --list
+          # A restore that cannot work must fail, change nothing and leave the site running.
+          if sudo -E bash deploy/restore.sh --yes 00000000; then exit 1; fi
+          sudo -E bash deploy/wait-until-ready.sh
           sudo -E bash deploy/restore.sh --yes
           sudo -E python3 deploy/test/check_server.py restored
 

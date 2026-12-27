@@ -4,7 +4,12 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-docker compose exec -T backup bash /usr/local/bin/backup.sh now
+# shellcheck disable=SC2016 # the container's variable, not ours
+if docker compose exec -T backup sh -c '[ -n "$RESTIC_REPOSITORY" ]'; then
+  docker compose exec -T backup bash /usr/local/bin/backup.sh now
+else
+  echo "WARNING: backups are not set up, so this update goes on without one." >&2
+fi
 if [ "${1:-}" != --no-pull ]; then
   # As the owner of the folder: git refuses to work in someone else's.
   sudo -u "$(stat -c %U ..)" git -C .. pull --ff-only

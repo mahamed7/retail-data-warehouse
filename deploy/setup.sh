@@ -17,9 +17,9 @@ cd "$(dirname "$0")"
 ask() {
   local name=$1 question=$2 default=${3:-} value
   if [ -z "${!name+set}" ]; then
-    local options=(-r)
+    local options=()
     [[ $name == *PASSWORD || $name == *KEY ]] && options+=(-s)
-    read "${options[@]}" -p "$question${default:+ [$default]}: " value
+    read -r "${options[@]}" -p "$question${default:+ [$default]}: " value
     [[ $name == *PASSWORD || $name == *KEY ]] && echo
     printf -v "$name" %s "${value:-$default}"
   fi
@@ -51,10 +51,13 @@ if [ ! -f .env ]; then
   ask DUKAAN_BACKUP_PASSWORD "Password of an existing backup (empty: make a new one)"
   ask DUKAAN_HEARTBEAT_URL "Outside heartbeat, an https address (empty: none)"
   DUKAAN_BACKUP_PASSWORD=${DUKAAN_BACKUP_PASSWORD:-$(random)}
-  DUKAAN_SECRET_KEY=$(random)
-  DUKAAN_POSTGRES_PASSWORD=$(random)
-  DUKAAN_WEB_DATABASE_PASSWORD=$(random)
-  DUKAAN_IMPORTS_PASSWORD=$(random)
+  # shellcheck disable=SC2034 # the loop below uses them by name
+  {
+    DUKAAN_SECRET_KEY=$(random)
+    DUKAAN_POSTGRES_PASSWORD=$(random)
+    DUKAAN_WEB_DATABASE_PASSWORD=$(random)
+    DUKAAN_IMPORTS_PASSWORD=$(random)
+  }
   (
     umask 077
     for name in DUKAAN_DOMAIN DUKAAN_ALERT_EMAIL DUKAAN_EMAIL_HOST DUKAAN_EMAIL_SECURITY DUKAAN_EMAIL_PORT \

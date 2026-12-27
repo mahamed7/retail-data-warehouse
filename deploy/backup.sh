@@ -12,6 +12,7 @@ make_backup() {
     return 0
   fi
   restic cat config >/dev/null 2>&1 || restic init
+  restic unlock --quiet  # only locks left by a backup that was cut off; those in use stay
   mkdir -p /backup
   pg_dump --format=custom --file=/backup/accounts.dump
   restic backup --quiet --host dukaan --tag dukaan /backup/accounts.dump /data \
@@ -31,6 +32,8 @@ if [ -z "${RESTIC_REPOSITORY:-}" ]; then
   exec sleep infinity  # the watcher warns the owner by email
 fi
 if [ "${1:-}" = now ]; then
+  exec 9>/tmp/backup.lock
+  flock 9  # one at a time: the nightly one and one by hand
   make_backup
   exit
 fi

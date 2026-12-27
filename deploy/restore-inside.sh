@@ -7,9 +7,10 @@ incoming=/data/.incoming
 rm -rf "$incoming"
 restic restore "$snapshot" --host dukaan --tag dukaan --target "$incoming" --verify
 dump="$incoming/backup/accounts.dump"
-pg_restore --list "$dump" >/dev/null
+# Everything goes first, also tables that only a newer version has: the next start would trip over them.
+{ echo "drop owned by current_user;"; pg_restore --no-owner --file=- "$dump"; } >"$incoming/accounts.sql"
 
-pg_restore --clean --if-exists --no-owner --exit-on-error --single-transaction --dbname "$PGDATABASE" "$dump"
+psql --quiet --set ON_ERROR_STOP=1 --single-transaction --file "$incoming/accounts.sql" >/dev/null
 rm -rf /data/shops /data/web/uploads
 mv "$incoming/data/shops" /data/shops
 if [ -d "$incoming/data/web/uploads" ]; then mv "$incoming/data/web/uploads" /data/web/uploads; fi

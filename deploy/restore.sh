@@ -18,6 +18,10 @@ else
   [ "$answer" = RESTORE ] || { echo "Nothing was changed."; exit 1; }
 fi
 docker compose stop web worker watch backup
-docker compose run --rm restore /usr/local/bin/restore-inside.sh "${1:-latest}"
+if ! docker compose run --rm restore /usr/local/bin/restore-inside.sh "${1:-latest}"; then
+  echo "The restore FAILED (see above). Starting the service again as it is." >&2
+  docker compose up -d
+  exit 1
+fi
 docker compose up -d
 bash wait-until-ready.sh

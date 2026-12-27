@@ -205,6 +205,9 @@ def restored() -> None:
     state = json.loads(STATE.read_text())
     owner, shop = Browser(), state["shop"]
     sign_in(owner)
+    assert "gone None" in inside("web", "python", "manage.py", "shell", "-c", "from django.db import connection as c; "
+                                 "x = c.cursor(); x.execute(\"select to_regclass('from_a_newer_version')\"); "
+                                 "print('gone', x.fetchone()[0])")
     assert dashboard(owner, shop) == state["dashboard"], "the dashboard is not the same as before"
     print("ok: the same password works and the dashboard is the same")
     upload_and_wait(owner, shop)
@@ -218,6 +221,9 @@ def empty() -> None:
     assert response.status == 200, "everything should be gone"
     assert "nothing to back up" in inside("backup", "bash", "/usr/local/bin/backup.sh", "now")
     print("ok: an empty server, and no empty backup")
+    # As if this server ran a newer version than the one that made the backup.
+    inside("web", "python", "manage.py", "shell", "-c", "from django.db import connection as c; "
+           "c.cursor().execute('create table from_a_newer_version (id int)')")
 
 
 if __name__ == "__main__":
