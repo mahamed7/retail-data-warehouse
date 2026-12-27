@@ -1,0 +1,138 @@
+name: Airflow end to end
+
+# Starts the real local stack from orchestration/ (Airflow, its metadata database and the
+# warehouse) and runs the DAG in it. Kept apart from ci.yml because it is slower and does
+# not gate the dashboard deploy.
+on:
+  push:
+    paths:
+      - ".github/workflows/airflow-e2e.yml"
+      - "orchestration/**"
+      - "pipeline/**"
+      - "warehouse/**"
+      - "dashboard/export_data.py"
+      - "requirements.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: airflow-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  COMPOSE_FILE: orchestration/docker-compose.airflow.yml
+  DAG_ID: dukaan_daily_elt
+  # Same window and expected totals as the daily-batches job in ci.yml:
+  # orders, order lines, customer rows, product rows, revenue.
+  WINDOW_START: "2025-06-28"
+  WINDOW_END: "2025-07-03"
+  REPLAY_DAY: "2025-07-01"
+  EXPECTED_TOTALS: "208,500,1827,720,2303.52"
+
+jobs:
+  airflow-e2e:
+    name: Run the DAG in the Docker stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Helper functions
+        run: |
+          cat > "$RUNNER_TEMP/lib.sh" <<'LIB'
+          set -euo pipefail
+          airflow_cli() { docker compose exec -T airflow airflow "$@"; }
+          warehouse()   { docker compose exec -T warehouse-db psql -U postgres -d retail -At -v ON_ERROR_STOP=1 -c "$1"; }
+          metadata()    { docker compose exec -T airflow-db psql -U airflow -d airflow -At -v ON_ERROR_STOP=1 -c "$1"; }
+          totals() {
+            warehouse "select concat_ws(',',
+              (select count(*) from raw.orders), (select count(*) from raw.order_items),
+              (select count(*) from raw.customers), (select count(*) from raw.products),
+              (select sum(net_amount) from marts.fct_sales where is_revenue))"
+          }
+          expect() {  # expect <what> <actual> <expected>
+            echo "$1: $2"
+            if [ "$2" != "$3" ]; then echo "::error::$1: got '$2', expected '$3'"; return 1; fi
+          }
+          LIB
+
+      - name: Start the stack
+        run: |
+          echo "AIRFLOW_UID=$(id -u)" >> "$GITHUB_ENV"
+          export AIRFLOW_UID="$(id -u)"
+          docker compose up --build --detach --wait --wait-timeout 420
+
+      - name: Airflow is healthy and the DAG imports
+        run: |
+          source "$RUNNER_TEMP/lib.sh"
+          curl --fail --silent http://localhost:8080/health | tee "$RUNNER_TEMP/health.json"
+          python3 -c "import json, sys; h = json.load(open(sys.argv[1])); assert h['scheduler']['status'] == h['metadatabase']['status'] == 'healthy', h" "$RUNNER_TEMP/health.json"
+          airflow_cli dags list-import-errors
+          airflow_cli dags details "$DAG_ID" > /dev/null
+
+      - name: Backfill six days
+        run: |
+          source "$RUNNER_TEMP/lib.sh"
+          airflow_cli dags backfill -s "$WINDOW_START" -e "$WINDOW_END" --disable-retry "$DAG_ID"
+
+      - name: Every task succeeded and the warehouse has the expected totals
+        run: |
+          source "$RUNNER_TEMP/lib.sh"
+          expect "DAG runs" "$(metadata "select state, count(*) from dag_run where dag_id = '$DAG_ID' group by state")" "success|6"
+          expect "Task instances" "$(metadata "select state, count(*) from task_instance where dag_id = '$DAG_ID' group by state")" "success|36"
+          expect "Warehouse totals" "$(totals)" "$EXPECTED_TOTALS"
+          expect "Batches through the quality gate" "$(warehouse "select count(distinct run_date) || ',' || count(*) filter (where status = 'fail') from raw._quality_results")" "6,0"
+          expect "Dashboard data source" "$(python3 -c "import json; print(json.load(open('dashboard/data/meta.json'))['source'])")" "warehouse"
+
+      - name: Replaying a day changes nothing
+        run: |
+          source "$RUNNER_TEMP/lib.sh"
+          airflow_cli dags backfill -s "$REPLAY_DAY" -e "$REPLAY_DAY" --reset-dagruns --yes --disable-retry "$DAG_ID"
+          expect "Gate runs for the replayed day" "$(warehouse "select count(distinct checked_at) from raw._quality_results where run_date = '$REPLAY_DAY'")" "2"
+          expect "Warehouse totals after replay" "$(totals)" "$EXPECTED_TOTALS"
+
+      - name: The scheduler runs a day by itself
+        run: |
+          source "$RUNNER_TEMP/lib.sh"
+          airflow_cli dags unpause "$DAG_ID"
+          for _ in $(seq 60); do
+            run="$(metadata "select state || ' ' || execution_date::date from dag_run where dag_id = '$DAG_ID' and run_type = 'scheduled' order by execution_date limit 1")"
+            case "$run" in success*|failed*) break ;; esac
+            sleep 5
+          done
+          airflow_cli dags pause "$DAG_ID"
+          echo "first scheduled run: ${run:-none}"
+          if [[ "$run" != success* ]]; then echo "::error::Scheduled run did not succeed: '${run:-none}'"; exit 1; fi
+          echo "::notice title=Airflow end to end::6 daily runs and 36 tasks succeeded, totals $EXPECTED_TOTALS, replay unchanged, scheduled run: $run"
+
+      # Annotations are readable without signing in, unlike the job log.
+      - name: Show what failed
+        if: failure()
+        run: |
+          annotate() { local text; text="$(tail -c 3500 | sed 's/%/%25/g' | sed ':a;N;$!ba;s/\r//g;s/\n/%0A/g')"; echo "::error title=$1::$text"; }
+          docker compose ps --all 2>&1 | annotate "Containers"
+          docker compose logs --no-color --tail 60 airflow 2>&1 | annotate "Airflow log"
+          { grep -rlE 'ERROR|Task failed' orchestration/logs --include='attempt=*.log' || true; } | head -3 |
+            while read -r file; do annotate "$file" < "$file"; done
+
+      # Airflow puts colons in its log paths, which artifacts do not allow, so pack them.
+      - name: Pack the Airflow logs
+        if: always()
+        run: tar -czf "$RUNNER_TEMP/airflow-logs.tar.gz" -C orchestration logs
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: airflow-logs
+          path: ${{ runner.temp }}/airflow-logs.tar.gz
+          if-no-files-found: ignore
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes
