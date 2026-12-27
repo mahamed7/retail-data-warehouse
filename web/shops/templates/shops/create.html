@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Add a shop" %}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{% translate "Add a shop" %}</h1>
+  <form method="post">{% csrf_token %}
+    {{ form.as_div }}
+    <button class="button" type="submit">{% translate "Save" %}</button>
+  </form>
+</section>
+{% endblock %}

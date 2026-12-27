@@ -1,0 +1,5 @@
+-r ../requirements.txt
+Django==5.2.20
+pytest-django==4.14.0
+pytest-xdist==3.9.0
+polib==1.2.0

@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{% translate "Finish your Dukaan account" %}
+
+{% translate "Open this link to choose your password. It works for one day." %}
+
+{{ link }}
+
+{% translate "If you did not ask for this, ignore this email. No account will be made." %}{% endautoescape %}

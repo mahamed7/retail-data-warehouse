@@ -5,6 +5,8 @@
  * table with SVG sparklines, category bars, a channel x payment mix and the
  * data-quality panel. Every value read from the data is inserted with
  * textContent, never innerHTML.
+ *
+ * English by default; ?lang=so or the visitor's saved choice shows Somali.
  */
 (function () {
   "use strict";
@@ -12,10 +14,11 @@
   const DATA_FILES = ["meta", "summary", "monthly", "stores", "categories", "channels", "quality"];
   const ALL = "all";
   const PAYMENT_ORDER = ["cash", "zaad", "edahab", "card"]; // fixed slot order: colour follows the entity
-  const PAYMENT_NAMES = { cash: "Cash", zaad: "Zaad", edahab: "eDahab", card: "Card" };
+  const PAYMENT_NAMES = { cash: "Cash", zaad: "Zaad", edahab: "eDahab", card: "Card", not_recorded: "Not recorded", "other methods": "Other methods" };
   const CHANNEL_NAMES = { in_store: "In store", mobile_app: "Mobile app", phone: "Phone" };
   const REPO_URL = "https://github.com/mahamed7/retail-data-warehouse";
   const THEME_KEY = "dukaan-theme";
+  const LANG_KEY = "dukaan-lang";
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -26,6 +29,212 @@
     sort: { key: "revenue", dir: "desc" },
     chart: null,
   };
+
+  // ------------------------------------------------------------------ language
+  // English is written in the page and in the code; Somali is looked up here by the English text.
+  // web/tests/test_language.py fails when a text has no Somali. No fluent speaker has checked these yet.
+  const SOMALI = {
+    "Dukaan Retail · Sales Dashboard": "Dukaan Retail · Warbixinta Iibka",
+    "Skip to content": "U gudub nuxurka bogga",
+    "Year": "Sannadka",
+    "All": "Dhammaan",
+    "Dukaan Retail sales dashboard": "Warbixinta iibka ee Dukaan Retail",
+    "A fictional chain of 8 shops in Somaliland. Every number is synthetic data, loaded into PostgreSQL, modelled and tested with dbt, then published here by CI.":
+      "Shirkad mala-awaal ah oo 8 dukaan ku leh Somaliland. Tiro kastaa waa xog la sameeyay oo aan dhab ahayn, lagu shubay PostgreSQL, lagu diyaariyay laguna tijaabiyay dbt, kadibna CI ayaa halkan ku daabacday.",
+    "Loading build info…": "Waa la soo rarayaa…",
+    "Headline figures": "Tirooyinka ugu muhiimsan",
+    "Revenue counts completed orders only. Amounts in USD.": "Dakhligu wuxuu tirinayaa dalabyada dhammaystiran oo keliya. Lacagtu waa USD.",
+    "Monthly": "Bil kasta:",
+    "Monthly chart measure": "Waxa shaxda bilaha lagu muujinayo",
+    "Revenue": "Dakhli",
+    "Margin %": "Faa'iido %",
+    "Orders": "Dalabyo",
+    "Line chart of monthly revenue for 2024 and 2025": "Shax muujinaysa dakhliga bil kasta ee 2024 iyo 2025",
+    "Show as table": "U muuji jadwal ahaan",
+    "Store league table": "Kala horraynta dukaamada",
+    "Select a column heading to sort. Trend shows revenue month by month; the selected year is highlighted.":
+      "Taabo cinwaanka tiirka si aad u kala horraysiiso. Isbeddelku wuxuu muujinayaa dakhliga bilba bisha ka dambaysa; sannadka la doortay ayaa la iftiimiyay.",
+    "Store performance for the selected year, sortable by column":
+      "Waxqabadka dukaamada ee sannadka la doortay, tiir kasta waa lagu kala horraysiin karaa",
+    "Revenue by category": "Dakhliga nooc kasta oo alaab ah",
+    "Sorted by revenue, with each category's share and gross margin.":
+      "Waxaa hor mara kan dakhligiisu badan yahay, oo ay la socdaan qaybtiisa iyo faa'iidadiisa.",
+    "Channel and payment mix": "Habka iibka iyo lacag-bixinta",
+    "Share of each channel's revenue by payment method.": "Sida dakhliga hab kasta oo iib loogu kala bixiyay.",
+    "Data quality handled": "Khaladaadka xogta ee la saxay",
+    "Problems in the raw extract that the warehouse fixed on this build, counted by comparing the raw tables with the cleaned models. Whole run, not filtered by year.":
+      "Khaladaadkii xogta ceeriin ee la saxay markan, oo lagu tiriyay isbarbardhigga xogta ceeriin iyo tan la nadiifiyay. Waa xogta oo dhan, sannad kuma xidhna.",
+    "Synthetic data. Dukaan Retail is fictional.": "Waa xog la sameeyay. Dukaan Retail waa mala-awaal.",
+    "Project links": "Xidhiidhada mashruuca",
+    "Source on GitHub": "Koodhka GitHub",
+    "Star schema": "Qaabka xogta (star schema)",
+    "dbt docs & lineage": "Dukumentiyada dbt",
+    "Author's portfolio": "Shaqooyinka qoraaga",
+    "Cash": "Caddaan",
+    "Zaad": "Zaad",
+    "eDahab": "eDahab",
+    "Card": "Kaadh",
+    "Not recorded": "Lama qorin",
+    "Other methods": "Habab kale",
+    "In store": "Dukaanka gudihiisa",
+    "Mobile app": "Abka taleefanka",
+    "Phone": "Taleefan",
+    "Uncategorised": "Aan la qaybin",
+    "Unknown product": "Alaab aan la aqoon",
+    "Shop": "Dukaan",
+    "revenue": "dakhliga",
+    "gross margin %": "faa'iidada %",
+    "orders": "dalabyada",
+    "Net revenue from completed orders, by calendar month.": "Dakhliga saafiga ah ee dalabyada dhammaystiran, bil kasta.",
+    "Gross margin as a share of revenue with a known product cost.":
+      "Faa'iidada marka loo qaybiyo dakhliga alaabta qiimaheeda soo iibsiga la yaqaan.",
+    "Completed orders, by calendar month.": "Dalabyada dhammaystiran, bil kasta.",
+    "{n} pts": "{n} dhibcood",
+    "The dashboard data couldn't be loaded": "Xogta warbixinta lama soo rari karin",
+    "Browsers block data requests from pages opened straight from disk. Serve the folder instead: run python -m http.server in dashboard/ and open http://localhost:8000.":
+      "Barnaamijka internetku ma soo rari karo xogta bog si toos ah looga furay kombiyuutarka. Beddelkeeda ku socodsii python -m http.server gudaha dashboard/ kadibna fur http://localhost:8000.",
+    "The JSON files the warehouse exports are missing or unreadable. Try reloading in a minute; if it persists, the latest CI run may have failed.":
+      "Faylasha xogtu way maqan yihiin ama lama akhriyi karo. Daqiiqad kadib mar kale isku day; haddii ay sii socoto, cusboonaysiintii ugu dambaysay ayaa laga yaabaa inay fashilantay.",
+    "Details: {error}": "Faahfaahin: {error}",
+    "Build info unavailable.": "Xogta cusboonaysiinta lama hayo.",
+    "The charting library couldn't be loaded, so the monthly figures are shown as a table instead.":
+      "Shaxda lama soo rari karin, sidaa darteed tirooyinka bilaha waxaa lagu muujiyay jadwal.",
+    "Switch to dark theme": "U beddel midabka madow",
+    "Switch to light theme": "U beddel midabka iftiinka leh",
+    "Private report": "Warbixin gaar ah",
+    "Sample data": "Xog tusaale ah",
+    "Computed locally from the synthetic CSVs; CI replaces it on the next push to main.":
+      "Waxaa laga xisaabiyay faylasha CSV ee la sameeyay; CI ayaa beddeli doonta.",
+    "Built by CI": "Waxaa dhisay CI",
+    "Last built": "Markii ugu dambaysay ee la cusboonaysiiyay:",
+    "Commit": "Commit",
+    "CI run": "Socodsiinta CI",
+    "{shop} · Sales Dashboard": "{shop} · Warbixinta Iibka",
+    "{shop} sales dashboard": "Warbixinta iibka ee {shop}",
+    "Sales from {start} to {end}.": "Iibka laga bilaabo {start} ilaa {end}.",
+    "Private sales report for {shop}. Share it only with people who should see these figures.":
+      "Warbixin iib oo gaar u ah {shop}. La wadaag oo keliya dadka ay tahay inay arkaan tirooyinkan.",
+    "Back to the shop": "Ku noqo dukaanka",
+    "all time": "wakhtiga oo dhan",
+    "up {n}": "kor u kac {n}",
+    "down {n}": "hoos u dhac {n}",
+    "unchanged": "isma beddelin",
+    "vs {year}": "marka loo eego {year}",
+    "{change} versus {year}.": "{change} marka loo eego {year}.",
+    "Revenue, {period}": "Dakhliga, {period}",
+    "{n} units sold": "{n} xabbo ayaa la iibiyay",
+    "Gross margin": "Faa'iidada",
+    "{amount} gross profit": "{amount} faa'iido guud",
+    "Completed orders": "Dalabyada dhammaystiran",
+    "of {n} placed": "{n} dalab laga soo qaaday",
+    "Average order value": "Celceliska dalabkii",
+    "Return rate": "Heerka soo celinta",
+    "{n} orders returned": "{n} dalab ayaa la soo celiyay",
+    "Walk-in share": "Macaamiisha aan diiwaan gashanayn",
+    "orders with no account": "dalabyo aan macmiil loo qorin",
+    "Growth, {current} vs {previous}": "Kobaca, {current} iyo {previous}",
+    "Orders\u00a0{orders} · AOV\u00a0{aov}": "Dalabyo\u00a0{orders} · Celcelis\u00a0{aov}",
+    "Gross profit": "Faa'iidada guud",
+    "on products with a known cost": "alaabta qiimaheeda soo iibsiga la yaqaan",
+    "Monthly revenue, {start} to {end}. Peak {amount} in {month}. The monthly table below lists every value.":
+      "Dakhliga bil kasta, {start} ilaa {end}. Ugu badnaan {amount}, {month}. Jadwalka bilaha ee hoose ayaa muujinaya tiro kasta.",
+    "{amount} in {month}": "{amount}, {month}",
+    "{n} completed orders": "{n} dalab oo dhammaystiran",
+    "vs": "iyo",
+    "and": "iyo",
+    "{year}: {n} months": "{year}: {n} bilood",
+    "Line chart of monthly {metric} for {years} ({totals}). The table below lists every value.":
+      "Shax muujinaysa {metric} bil kasta ee {years} ({totals}). Jadwalka hoose ayaa muujinaya tiro kasta.",
+    "Change: {n}": "Isbeddel: {n}",
+    "Month": "Bisha",
+    "AOV": "Celcelis",
+    "Monthly revenue, margin and completed orders": "Dakhliga, faa'iidada iyo dalabyada dhammaystiran ee bil kasta",
+    "Store": "Dukaan",
+    "Margin": "Faa'iido",
+    "Returns": "Soo celin",
+    "Trend": "Isbeddel",
+    "Return rate: returned / (completed + returned) orders":
+      "Heerka soo celinta: dalabyada la soo celiyay / (dhammaystiran + la soo celiyay)",
+    "Monthly revenue {start} to {end}: from {first} to {last}, peak {amount} in {month}":
+      "Dakhliga bil kasta {start} ilaa {end}: laga bilaabo {first} ilaa {last}, ugu badnaan {amount}, {month}",
+    "Revenue rank": "Kaalinta dakhliga",
+    "{amount} revenue ({share} of total)": "{amount} dakhli ({share} wadarta)",
+    "Margin unknown: product missing from the catalogue": "Faa'iidada lama yaqaan: alaabtu kuma jirto liiska",
+    "{n} gross margin": "{n} faa'iido",
+    "margin n/a": "faa'iido lama hayo",
+    "{n} margin": "{n} faa'iido",
+    "{amount} ({share} of channel revenue)": "{amount} ({share} dakhliga habkan iibka)",
+    "{amount} · {share} of revenue": "{amount} · {share} dakhliga",
+    "duplicate customer rows removed": "saf oo macaamiil soo noqnoqday ayaa la saaray",
+    "{raw} raw rows became {clean} unique customers.": "{raw} saf oo ceeriin ah waxay noqdeen {clean} macmiil oo kala duwan.",
+    "re-sent orders collapsed": "dalab oo mar kale la soo diray ayaa la mideeyay",
+    "{raw} raw rows became {clean} orders; the latest version of each wins.":
+      "{raw} saf oo ceeriin ah waxay noqdeen {clean} dalab; waxaa la qaatay nuqulkii ugu dambeeyay.",
+    "walk-in orders": "dalab oo aan macmiil lahayn",
+    "{share} of orders have no customer; they map to the Walk-in member (customer_key = -1).":
+      "{share} dalabyada ma laha macmiil; waxaa lagu xidhay Walk-in (customer_key = -1).",
+    "order lines with an unknown product": "sadar oo alaabtoodu aan la aqoon",
+    "{n} product ids missing from the catalogue. {amount} of revenue kept under Unknown product, with margin left null.":
+      "{n} alaab ayaa ka maqan liiska. {amount} oo dakhli ah waxaa lagu hayaa alaab aan la aqoon, faa'iido la'aan.",
+    "blank discounts read as $0": "qiimo-dhimis madhan oo loo akhriyay $0",
+    "{share} of order lines had no discount value.": "{share} sadarrada dalabyada ma lahayn qiimo-dhimis.",
+    "Empty discount fields mean no discount.": "Meesha qiimo-dhimista ee madhani waa qiimo-dhimis la'aan.",
+    "emails trimmed and lower-cased": "iimayl ayaa la hagaajiyay",
+    "Plus {n} blank emails stored as null.": "Waxaa dheer {n} iimayl oo madhan.",
+    "Fixed in": "Waxaa lagu saxay",
+    "Revenue counts completed orders only. Amounts in {currency}.":
+      "Dakhligu wuxuu tirinayaa dalabyada dhammaystiran oo keliya. Lacagtu waa {currency}.",
+    "Showing {year}, compared with {previous}. Revenue counts completed orders only.":
+      "Waxaa muuqda {year}, oo la barbar dhigay {previous}. Dakhligu wuxuu tirinayaa dalabyada dhammaystiran oo keliya.",
+    "Showing {year}. Revenue counts completed orders only.":
+      "Waxaa muuqda {year}. Dakhligu wuxuu tirinayaa dalabyada dhammaystiran oo keliya.",
+  };
+  const MONTHS_SO = ["Janaayo", "Febraayo", "Maarso", "Abriil", "Maajo", "Juun", "Luulyo", "Agoosto", "Sebtembar", "Oktoobar", "Nofembar", "Diseembar"];
+  const MONTHS_SO_SHORT = ["Jan", "Feb", "Mar", "Abr", "Maj", "Jun", "Lul", "Ago", "Seb", "Okt", "Nof", "Dis"];
+  const LANGUAGE_NAMES = { en: "English", so: "Soomaali" };
+  const askedLanguage = new URLSearchParams(window.location.search).get("lang");
+  const LANG = pickLanguage();
+
+  /** ?lang= wins over the visitor's saved choice; English when neither is one we have. */
+  function pickLanguage() {
+    let savedLanguage = null;
+    try { savedLanguage = localStorage.getItem(LANG_KEY); } catch (e) { /* storage unavailable */ }
+    return [askedLanguage, savedLanguage].find((code) => ["en", "so"].includes(code)) || "en";
+  }
+
+  /** The text in the reader's language, with each {name} replaced by its value. */
+  function t(english, values = {}) {
+    const text = LANG === "so" && typeof SOMALI[english] === "string" ? SOMALI[english] : english;
+    return text.replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
+  }
+
+  /** Translate what index.html says before the data arrives. */
+  function translatePage() {
+    if (LANG === "en") return;
+    document.documentElement.lang = LANG;
+    document.title = t(document.title);
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      node.data = node.data.replace(/\S[^]*\S|\S/, (words) => t(words.replace(/\s+/g, " "))); // keeps the spaces around it
+    }
+    document.querySelectorAll("[aria-label]").forEach((el) => el.setAttribute("aria-label", t(el.getAttribute("aria-label"))));
+  }
+
+  /** Shops can switch language; the public demo stays as it is unless a language was asked for. */
+  function setupLanguageSwitch() {
+    if ((state.data.meta || {}).demo !== false && LANG === "en" && !askedLanguage) return;
+    const next = LANG === "so" ? "en" : "so";
+    const button = h("button", { class: "icon-btn lang-btn", type: "button", lang: next, title: LANGUAGE_NAMES[next], "aria-label": LANGUAGE_NAMES[next], text: next.toUpperCase(),
+      onclick: () => {
+        try { localStorage.setItem(LANG_KEY, next); } catch (e) { /* the address carries it */ }
+        const url = new URL(window.location.href);
+        url.searchParams.set("lang", next);
+        window.location.assign(url);
+      } });
+    $("theme-toggle").before(button);
+    button.parentElement.classList.add("has-lang");
+  }
 
   // ------------------------------------------------------------------ formatting
   const nf = (opts) => new Intl.NumberFormat("en-US", opts);
@@ -56,18 +265,25 @@
   const int = (v) => fmt(F.int, v);
   const pct = (v) => fmt(F.pct, v);
   const signedPct = (v) => fmt(F.signedPct, v);
-  const pts = (v) => (v === null || v === undefined ? dash : `${F.signed1.format(v * 100)} pts`);
+  const pts = (v) => (v === null || v === undefined ? dash : t("{n} pts", { n: F.signed1.format(v * 100) }));
   const pretty = (id) => String(id).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
-  const channelName = (c) => CHANNEL_NAMES[c] || pretty(c);
-  const paymentName = (p) => PAYMENT_NAMES[p] || pretty(p);
+  const channelName = (c) => t(CHANNEL_NAMES[c] || pretty(c));
+  const paymentName = (p) => t(PAYMENT_NAMES[p] || pretty(p));
 
   const monthFmt = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-  const monthLabel = (ym) => monthFmt.format(new Date(`${ym}-01T00:00:00Z`));
+  const monthLabel = (ym) => (LANG === "so"
+    ? `${MONTHS_SO_SHORT[Number(ym.slice(5, 7)) - 1]} ${ym.slice(0, 4)}`
+    : monthFmt.format(new Date(`${ym}-01T00:00:00Z`)));
+  /** A day in words. Browsers have no Somali month names, so those are ours. */
+  function dayLabel(when, dateStyle) {
+    if (LANG !== "so") return new Intl.DateTimeFormat("en-GB", { dateStyle, timeZone: "UTC" }).format(when);
+    return `${when.getUTCDate()} ${(dateStyle === "long" ? MONTHS_SO : MONTHS_SO_SHORT)[when.getUTCMonth()]} ${when.getUTCFullYear()}`;
+  }
 
   const METRICS = {
-    revenue: { name: "revenue", axis: usdCompact, value: usd, sub: "Net revenue from completed orders, by calendar month.", zero: true },
-    margin_pct: { name: "gross margin %", axis: (v) => fmt(F.pct0, v), value: pct, sub: "Gross margin as a share of revenue with a known product cost.", zero: false },
-    completed_orders: { name: "orders", axis: int, value: int, sub: "Completed orders, by calendar month.", zero: true },
+    revenue: { name: t("revenue"), axis: usdCompact, value: usd, sub: t("Net revenue from completed orders, by calendar month."), zero: true },
+    margin_pct: { name: t("gross margin %"), axis: (v) => fmt(F.pct0, v), value: pct, sub: t("Gross margin as a share of revenue with a known product cost."), zero: false },
+    completed_orders: { name: t("orders"), axis: int, value: int, sub: t("Completed orders, by calendar month."), zero: true },
   };
 
   // ------------------------------------------------------------------ DOM helpers
@@ -215,14 +431,14 @@
     const fromDisk = window.location.protocol === "file:";
     $("error-slot").replaceChildren(
       h("div", { class: "notice", role: "alert" },
-        h("h2", { text: "The dashboard data couldn't be loaded" }),
+        h("h2", { text: t("The dashboard data couldn't be loaded") }),
         h("p", {
           text: fromDisk
-            ? "Browsers block data requests from pages opened straight from disk. Serve the folder instead: run python -m http.server in dashboard/ and open http://localhost:8000."
-            : "The JSON files the warehouse exports are missing or unreadable. Try reloading in a minute; if it persists, the latest CI run may have failed.",
+            ? t("Browsers block data requests from pages opened straight from disk. Serve the folder instead: run python -m http.server in dashboard/ and open http://localhost:8000.")
+            : t("The JSON files the warehouse exports are missing or unreadable. Try reloading in a minute; if it persists, the latest CI run may have failed."),
         }),
-        h("p", {}, h("small", { text: `Details: ${error && error.message ? error.message : error}` }))));
-    $("build-line").replaceChildren(h("span", { text: "Build info unavailable." }));
+        h("p", {}, h("small", { text: t("Details: {error}", { error: error && error.message ? error.message : error }) }))));
+    $("build-line").replaceChildren(h("span", { text: t("Build info unavailable.") }));
   }
 
   // ------------------------------------------------------------------ theme
@@ -233,9 +449,9 @@
   }
 
   function syncThemeButton() {
-    const next = effectiveTheme() === "dark" ? "light" : "dark";
-    $("theme-toggle").setAttribute("aria-label", `Switch to ${next} theme`);
-    $("theme-toggle").setAttribute("title", `Switch to ${next} theme`);
+    const label = effectiveTheme() === "dark" ? t("Switch to light theme") : t("Switch to dark theme");
+    $("theme-toggle").setAttribute("aria-label", label);
+    $("theme-toggle").setAttribute("title", label);
   }
 
   function setupTheme() {
@@ -263,27 +479,27 @@
     const line = $("build-line");
     const parts = [];
     if (meta.demo === false) {
-      parts.push(h("span", { class: "badge", text: "Private report" }));
+      parts.push(h("span", { class: "badge", text: t("Private report") }));
     } else if (meta.source === "sample") {
-      parts.push(h("span", { class: "badge", text: "Sample data" }));
-      parts.push(h("span", { text: "Computed locally from the synthetic CSVs; CI replaces it on the next push to main." }));
+      parts.push(h("span", { class: "badge", text: t("Sample data") }));
+      parts.push(h("span", { text: t("Computed locally from the synthetic CSVs; CI replaces it on the next push to main.") }));
     } else {
-      parts.push(h("span", { class: "badge badge-live", text: "Built by CI" }));
+      parts.push(h("span", { class: "badge badge-live", text: t("Built by CI") }));
     }
     if (meta.generated_at) {
       const when = new Date(meta.generated_at);
       const text = Number.isNaN(when.getTime())
         ? meta.generated_at
-        : `${new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(when)} UTC`;
-      parts.push(h("span", {}, "Last built ", h("time", { datetime: meta.generated_at, text })));
+        : `${dayLabel(when, "medium")}, ${when.toISOString().slice(11, 16)} UTC`;
+      parts.push(h("span", {}, t("Last built"), " ", h("time", { datetime: meta.generated_at, text })));
     }
     const repoUrl = meta.repository ? `https://github.com/${meta.repository}` : REPO_URL;
     if (meta.git_sha) {
-      parts.push(h("span", {}, "Commit ",
+      parts.push(h("span", {}, t("Commit"), " ",
         h("a", { href: `${repoUrl}/commit/${encodeURIComponent(meta.git_sha)}` }, h("code", { text: String(meta.git_sha).slice(0, 7) }))));
     }
     if (meta.run_url && /^https:\/\/github\.com\//.test(meta.run_url)) {
-      parts.push(h("a", { href: meta.run_url, text: "CI run" }));
+      parts.push(h("a", { href: meta.run_url, text: t("CI run") }));
     }
     line.replaceChildren(...parts);
   }
@@ -293,13 +509,20 @@
     const meta = state.data.meta || {};
     if (meta.currency) setCurrency(meta.currency);
     if (meta.demo !== false) return;
-    const day = (iso) => new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
-    document.title = `${meta.business} · Sales Dashboard`;
+    const day = (iso) => dayLabel(new Date(`${iso}T00:00:00Z`), "long");
+    const shop = meta.business;
+    document.title = t("{shop} · Sales Dashboard", { shop });
     $("quality").closest("section").hidden = true; // about the demo's raw extract; a shop gets an import report
-    $("brand-name").textContent = meta.business;
-    $("page-heading").textContent = `${meta.business} sales dashboard`;
-    $("subtitle").textContent = `Sales from ${day(meta.period_start)} to ${day(meta.period_end)}.`;
-    $("footer").replaceChildren(h("p", { style: "margin:0", text: `Private sales report for ${meta.business}. Share it only with people who should see these figures.` }));
+    $("brand-name").textContent = shop;
+    $("page-heading").textContent = t("{shop} sales dashboard", { shop });
+    $("subtitle").textContent = t("Sales from {start} to {end}.", { start: day(meta.period_start), end: day(meta.period_end) });
+    $("footer").replaceChildren(h("p", { text: t("Private sales report for {shop}. Share it only with people who should see these figures.", { shop }) }));
+  }
+
+  /** The web app serves a shop's page at /shops/<id>/dashboard/; "../" leads nowhere from the public demo or a plain folder. */
+  function renderBackLink() {
+    if ((state.data.meta || {}).demo !== false || !/\/shops\/[0-9a-f-]{36}\/dashboard\/$/.test(window.location.pathname)) return;
+    $("page-heading").before(h("a", { class: "back", href: "../" }, h("span", { "aria-hidden": "true", text: "←" }), t("Back to the shop")));
   }
 
   // ------------------------------------------------------------------ filters
@@ -311,7 +534,7 @@
     if (fromHash && options.includes(fromHash)) state.year = fromHash;
 
     group.replaceChildren(...options.map((value) =>
-      h("button", { type: "button", role: "radio", "data-year": value, text: value === ALL ? "All" : value })));
+      h("button", { type: "button", role: "radio", "data-year": value, text: value === ALL ? t("All") : value })));
     const buttons = Array.from(group.querySelectorAll("button"));
     const select = (value, focus) => {
       state.year = value;
@@ -362,7 +585,7 @@
   function periodLabel() {
     if (state.year !== ALL) return state.year;
     const years = state.data.summary.years || [];
-    return years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : String(years[0] || "all time");
+    return years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : String(years[0] || t("all time"));
   }
 
   // ------------------------------------------------------------------ KPIs
@@ -373,7 +596,7 @@
     const direction = Math.abs(change) < 0.0005 ? "flat" : change > 0 ? "up" : "down";
     const tone = neutral || direction === "flat" ? "flat" : (direction === "up") === upIsGood ? "good" : "bad";
     const text = kind === "relative" ? signedPct(change) : pts(change);
-    const words = direction === "flat" ? "unchanged" : `${direction} ${text.replace(/^[+-]/, "")}`;
+    const words = direction === "flat" ? t("unchanged") : t(direction === "up" ? "up {n}" : "down {n}", { n: text.replace(/^[+-]/, "") });
     return { direction, tone, text, words };
   }
 
@@ -382,8 +605,8 @@
     if (change) {
       footer.append(
         h("span", { class: `delta ${change.tone}`, "aria-hidden": "true" }, arrowIcon(change.direction), change.text),
-        h("span", { "aria-hidden": "true", text: `vs ${compareYear}` }),
-        h("span", { class: "sr-only", text: `${change.words} versus ${compareYear}.` }));
+        h("span", { "aria-hidden": "true", text: t("vs {year}", { year: compareYear }) }),
+        h("span", { class: "sr-only", text: t("{change} versus {year}.", { change: change.words, year: compareYear }) }));
     }
     if (foot) footer.append(h("span", { text: foot }));
     return h("article", { class: "kpi" },
@@ -400,29 +623,29 @@
     const p = prevYear ? summary.periods[prevYear] : null;
     const d = (key, opts) => (p ? delta(k[key], p[key], opts) : null);
     const cards = [
-      { label: `Revenue, ${periodLabel()}`, id: "revenue", num: k.revenue, format: usd, title: usd2(k.revenue),
-        change: d("revenue"), foot: `${int(k.units_sold)} units sold` },
-      { label: "Gross margin", id: "margin", num: k.margin_pct, format: pct, change: d("margin_pct", { kind: "points" }),
-        foot: `${usdCompact(k.gross_margin)} gross profit` },
-      { label: "Completed orders", id: "orders", num: k.completed_orders, format: int, change: d("completed_orders"),
-        foot: `of ${int(k.total_orders)} placed` },
-      { label: "Average order value", id: "aov", num: k.avg_order_value, format: usd2, change: d("avg_order_value") },
-      { label: "Return rate", id: "returns", num: k.returned_rate, format: pct, change: d("returned_rate", { kind: "points", upIsGood: false }),
-        foot: `${int(k.returned_orders)} orders returned` },
-      { label: "Walk-in share", id: "walkin", num: k.walk_in_share, format: pct, change: d("walk_in_share", { kind: "points", neutral: true }),
-        foot: "orders with no account" },
+      { label: t("Revenue, {period}", { period: periodLabel() }), id: "revenue", num: k.revenue, format: usd, title: usd2(k.revenue),
+        change: d("revenue"), foot: t("{n} units sold", { n: int(k.units_sold) }) },
+      { label: t("Gross margin"), id: "margin", num: k.margin_pct, format: pct, change: d("margin_pct", { kind: "points" }),
+        foot: t("{amount} gross profit", { amount: usdCompact(k.gross_margin) }) },
+      { label: t("Completed orders"), id: "orders", num: k.completed_orders, format: int, change: d("completed_orders"),
+        foot: t("of {n} placed", { n: int(k.total_orders) }) },
+      { label: t("Average order value"), id: "aov", num: k.avg_order_value, format: usd2, change: d("avg_order_value") },
+      { label: t("Return rate"), id: "returns", num: k.returned_rate, format: pct, change: d("returned_rate", { kind: "points", upIsGood: false }),
+        foot: t("{n} orders returned", { n: int(k.returned_orders) }) },
+      { label: t("Walk-in share"), id: "walkin", num: k.walk_in_share, format: pct, change: d("walk_in_share", { kind: "points", neutral: true }),
+        foot: t("orders with no account") },
     ];
     const yoy = summary.yoy;
     if (yoy) {
       cards.push({
-        label: `Growth, ${yoy.current_year} vs ${yoy.previous_year}`,
+        label: t("Growth, {current} vs {previous}", { current: yoy.current_year, previous: yoy.previous_year }),
         id: "growth", num: yoy.revenue_growth, format: signedPct,
-        foot: `Orders\u00a0${signedPct(yoy.orders_growth)} · AOV\u00a0${signedPct(yoy.aov_growth)}`,
+        foot: t("Orders\u00a0{orders} · AOV\u00a0{aov}", { orders: signedPct(yoy.orders_growth), aov: signedPct(yoy.aov_growth) }),
       });
     }
     if (!yoy) {
-      cards.push({ id: "profit", label: "Gross profit", num: k.gross_margin, format: usdCompact, change: d("gross_margin"),
-        foot: "on products with a known cost" });
+      cards.push({ id: "profit", label: t("Gross profit"), num: k.gross_margin, format: usdCompact, change: d("gross_margin"),
+        foot: t("on products with a known cost") });
     }
     const [hero, ...rest] = cards.map((c) => kpiCard({ ...c, compareYear: prevYear }));
     $("hero-kpi").replaceChildren(hero);
@@ -453,7 +676,8 @@
     const cursorLine = s("line", { y1: top, y2: base, stroke: "var(--hero-ink-2)", "stroke-width": "1" });
     const cursorDot = s("circle", { r: "5", fill: "var(--hero-line)", stroke: "var(--hero)", "stroke-width": "2" });
     const svg = s("svg", { viewBox: `0 0 ${w} ${hgt}`, role: "img",
-      "aria-label": `Monthly revenue, ${monthLabel(months[first].month)} to ${monthLabel(months[last].month)}. Peak ${usd(months[peak].revenue)} in ${monthLabel(months[peak].month)}. The monthly table below lists every value.` },
+      "aria-label": t("Monthly revenue, {start} to {end}. Peak {amount} in {month}. The monthly table below lists every value.", {
+        start: monthLabel(months[first].month), end: monthLabel(months[last].month), amount: usd(months[peak].revenue), month: monthLabel(months[peak].month) }) },
       s("defs", {}, s("linearGradient", { id: "hero-fill", x1: "0", y1: "0", x2: "0", y2: "1" },
         s("stop", { offset: "0", "stop-color": "var(--hero-line)", "stop-opacity": "0.32" }),
         s("stop", { offset: "1", "stop-color": "var(--hero-line)", "stop-opacity": "0" }))),
@@ -463,7 +687,7 @@
         s("path", { d: `${line(on)}L${x(last)},${base}L${x(first)},${base}Z`, fill: "url(#hero-fill)" }),
         s("path", { d: line(on), fill: "none", stroke: "var(--hero-line)", "stroke-width": "2.5", "stroke-linejoin": "round", "stroke-linecap": "round" }),
         s("circle", { cx: x(peak), cy: y(months[peak].revenue), r: "4.5", fill: "var(--hero-line)", stroke: "var(--hero)", "stroke-width": "2" }),
-        text({ class: "peak", x: x(peak), y: y(months[peak].revenue) - 12, "text-anchor": peakAnchor }, `${usdCompact(months[peak].revenue)} in ${monthLabel(months[peak].month)}`)),
+        text({ class: "peak", x: x(peak), y: y(months[peak].revenue) - 12, "text-anchor": peakAnchor }, t("{amount} in {month}", { amount: usdCompact(months[peak].revenue), month: monthLabel(months[peak].month) }))),
       reducedMotion ? null : s("circle", { class: "hero-pulse", cx: x(peak), cy: y(months[peak].revenue), r: "4.5", fill: "var(--hero-line)", opacity: "0" }),
       text({ x: side, y: hgt - 6 }, monthLabel(months[0].month)),
       text({ x: w - side, y: hgt - 6, "text-anchor": "end" }, monthLabel(months[months.length - 1].month)),
@@ -475,7 +699,7 @@
       cursorLine.setAttribute("x2", x(i));
       cursorDot.setAttribute("cx", x(i));
       cursorDot.setAttribute("cy", y(months[i].revenue));
-      showTip([usd(months[i].revenue), monthLabel(months[i].month), `${int(months[i].completed_orders)} completed orders`], e.clientX, e.clientY);
+      showTip([usd(months[i].revenue), monthLabel(months[i].month), t("{n} completed orders", { n: int(months[i].completed_orders) })], e.clientX, e.clientY);
     });
     svg.addEventListener("pointerleave", hideTip);
     box.replaceChildren(svg);
@@ -538,7 +762,7 @@
     const months = state.data.monthly.months || [];
     const years = Array.from(new Set(months.map((m) => m.year))).sort();
     const labels = [];
-    months.forEach((m) => { if (!labels[m.month_num - 1]) labels[m.month_num - 1] = m.label; });
+    months.forEach((m) => { if (!labels[m.month_num - 1]) labels[m.month_num - 1] = LANG === "so" ? MONTHS_SO_SHORT[m.month_num - 1] : m.label; });
     const series = years.map((year) => {
       const values = new Array(12).fill(null);
       months.filter((m) => m.year === year).forEach((m) => { values[m.month_num - 1] = m[state.metric]; });
@@ -553,7 +777,7 @@
     $("monthly-sub").textContent = metric.sub;
     const { labels, series, years } = monthlySeries();
     const latest = years[years.length - 1];
-    $("monthly-years").textContent = years.slice().reverse().join(" vs ");
+    $("monthly-years").textContent = years.slice().reverse().join(` ${t("vs")} `);
     const accent = cssVar("--accent");
     const prior = cssVar("--prior");
     const surface = cssVar("--surface");
@@ -561,14 +785,14 @@
     $("monthly-legend").replaceChildren(...series.slice().reverse().map(({ year }) =>
       h("li", {}, h("span", { class: "key-line", style: `color:${year === latest ? accent : prior}` }), String(year))));
 
-    const totals = series.map(({ year, values }) => `${year}: ${values.filter((v) => v !== null).length} months`).join(", ");
+    const totals = series.map(({ year, values }) => t("{year}: {n} months", { year, n: values.filter((v) => v !== null).length })).join(", ");
     $("monthly-chart").setAttribute("aria-label",
-      `Line chart of monthly ${metric.name} for ${years.join(" and ")} (${totals}). The table below lists every value.`);
+      t("Line chart of monthly {metric} for {years} ({totals}). The table below lists every value.", { metric: metric.name, years: years.join(` ${t("and")} `), totals }));
 
     if (typeof window.Chart === "undefined") {
       const box = $("monthly-chart").parentElement;
       box.style.height = "auto";
-      box.replaceChildren(h("p", { class: "chart-fallback", text: "The charting library couldn't be loaded, so the monthly figures are shown as a table instead." }));
+      box.replaceChildren(h("p", { class: "chart-fallback", text: t("The charting library couldn't be loaded, so the monthly figures are shown as a table instead.") }));
       document.querySelector("details.table-view").open = true;
       return;
     }
@@ -637,7 +861,7 @@
                 const cur = byYear[String(latest)];
                 const prev = byYear[String(latest - 1)];
                 if (cur == null || prev == null) return "";
-                return state.metric === "margin_pct" ? `Change: ${pts(cur - prev)}` : prev ? `Change: ${signedPct((cur - prev) / prev)}` : "";
+                return state.metric === "margin_pct" ? t("Change: {n}", { n: pts(cur - prev) }) : prev ? t("Change: {n}", { n: signedPct((cur - prev) / prev) }) : "";
               },
             },
           },
@@ -678,15 +902,15 @@
   function renderMonthlyTable() {
     const months = state.data.monthly.months || [];
     const cols = [
-      ["Month", (m) => monthLabel(m.month), false],
-      ["Revenue", (m) => usd2(m.revenue), true],
-      ["Gross margin", (m) => usd2(m.gross_margin), true],
-      ["Margin %", (m) => pct(m.margin_pct), true],
-      ["Orders", (m) => int(m.completed_orders), true],
-      ["AOV", (m) => usd2(m.avg_order_value), true],
+      [t("Month"), (m) => monthLabel(m.month), false],
+      [t("Revenue"), (m) => usd2(m.revenue), true],
+      [t("Gross margin"), (m) => usd2(m.gross_margin), true],
+      [t("Margin %"), (m) => pct(m.margin_pct), true],
+      [t("Orders"), (m) => int(m.completed_orders), true],
+      [t("AOV"), (m) => usd2(m.avg_order_value), true],
     ];
     $("monthly-table").replaceChildren(h("table", { class: "compact" },
-      h("caption", { class: "sr-only", text: "Monthly revenue, margin and completed orders" }),
+      h("caption", { class: "sr-only", text: t("Monthly revenue, margin and completed orders") }),
       h("thead", {}, h("tr", {}, cols.map(([name, , num]) => h("th", { scope: "col", class: num ? "num" : null, text: name })))),
       h("tbody", {}, months.map((m) => h("tr", {}, cols.map(([, get, num], i) =>
         i === 0 ? h("th", { scope: "row", style: "font-weight:500", text: get(m) }) : h("td", { class: num ? "num" : null, text: get(m) })))))));
@@ -694,13 +918,13 @@
 
   // ------------------------------------------------------------------ stores
   const STORE_COLUMNS = [
-    { key: "store_name", label: "Store", type: "text" },
-    { key: "revenue", label: "Revenue", type: "num" },
-    { key: "margin_pct", label: "Margin", type: "num" },
-    { key: "avg_order_value", label: "AOV", type: "num", title: "Average order value", cls: "col-hide-sm" },
-    { key: "completed_orders", label: "Orders", type: "num", cls: "col-hide-sm" },
-    { key: "returned_rate", label: "Returns", type: "num", title: "Return rate: returned / (completed + returned) orders", cls: "col-hide-xs" },
-    { key: "trend", label: "Trend", type: "none" },
+    { key: "store_name", label: t("Store"), type: "text" },
+    { key: "revenue", label: t("Revenue"), type: "num" },
+    { key: "margin_pct", label: t("Margin"), type: "num" },
+    { key: "avg_order_value", label: t("AOV"), type: "num", title: t("Average order value"), cls: "col-hide-sm" },
+    { key: "completed_orders", label: t("Orders"), type: "num", cls: "col-hide-sm" },
+    { key: "returned_rate", label: t("Returns"), type: "num", title: t("Return rate: returned / (completed + returned) orders"), cls: "col-hide-xs" },
+    { key: "trend", label: t("Trend"), type: "none" },
   ];
 
   function sparkline(values, months, year) {
@@ -715,7 +939,9 @@
     const highlighted = year === ALL ? all : all.filter((i) => (months[i] || "").startsWith(year));
     const lastIdx = highlighted[highlighted.length - 1];
     const peak = nums.indexOf(max);
-    const label = `Monthly revenue ${monthLabel(months[0])} to ${monthLabel(months[months.length - 1])}: from ${usd(nums[0])} to ${usd(nums[nums.length - 1])}, peak ${usd(max)} in ${monthLabel(months[peak])}`;
+    const label = t("Monthly revenue {start} to {end}: from {first} to {last}, peak {amount} in {month}", {
+      start: monthLabel(months[0]), end: monthLabel(months[months.length - 1]),
+      first: usd(nums[0]), last: usd(nums[nums.length - 1]), amount: usd(max), month: monthLabel(months[peak]) });
     return s("svg", { class: "spark", width: w, height: hgt, viewBox: `0 0 ${w} ${hgt}`, role: "img", "aria-label": label },
       s("title", {}, document.createTextNode(label)),
       year === ALL ? null : s("path", { d: path(all), fill: "none", style: "stroke:var(--prior)", "stroke-width": "1.25", "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round", "stroke-linecap": "round", opacity: "0.7" }),
@@ -769,9 +995,9 @@
     body.classList.toggle("draw", !sorting);
     body.replaceChildren(...rows.map((r, i) => h("tr", { "data-store": r.store_key, style: `--i:${i}` },
       h("th", { scope: "row" }, h("div", { class: "store-cell" },
-        h("span", { class: "rank", title: "Revenue rank", text: String(rank.get(r.store_key)) }),
+        h("span", { class: "rank", title: t("Revenue rank"), text: String(rank.get(r.store_key)) }),
         h("span", { class: "store-name" }, r.store_name.replace(/^Dukaan\s+/, ""),
-          h("span", { class: "store-meta", text: [r.city, r.store_type].filter(Boolean).join(" · ") })))),
+          h("span", { class: "store-meta", text: [r.city, r.store_type === "Shop" ? t("Shop") : r.store_type].filter(Boolean).join(" · ") })))),
       h("td", { class: "num" }, h("span", { class: "rev-cell" },
         h("span", { text: usd(r.revenue) }),
         h("span", { class: "rev-bar", style: `width:${Math.max(2, Math.round((r.revenue / maxRevenue) * 64))}px`, "aria-hidden": "true" }))),
@@ -797,17 +1023,17 @@
     const max = items.length ? items[0].revenue || 1 : 1;
     $("categories").replaceChildren(...items.map((c, i) => {
       const unknown = c.category === "Unknown";
-      const name = unknown ? "Unknown product" : c.category;
+      const name = unknown ? t("Unknown product") : c.category === "Uncategorised" ? t("Uncategorised") : c.category;
       const share = pct(c.revenue_share);
-      const lines = [name, `${usd2(c.revenue)} revenue (${share} of total)`,
-        unknown ? "Margin unknown: product missing from the catalogue" : `${pct(c.margin_pct)} gross margin`,
-        `${int(c.units_sold)} units sold`];
+      const lines = [name, t("{amount} revenue ({share} of total)", { amount: usd2(c.revenue), share }),
+        unknown ? t("Margin unknown: product missing from the catalogue") : t("{n} gross margin", { n: pct(c.margin_pct) }),
+        t("{n} units sold", { n: int(c.units_sold) })];
       const width = `calc((100% - 118px) * ${(c.revenue || 0) / max})`;
       const from = lastWidths.get(c.category) || "0px";
       lastWidths.set(c.category, width);
       const row = h("li", { class: "bar-row", style: `--i:${from === "0px" ? i : 0}` },
         h("div", { class: "bar-label", title: name }, name,
-          h("span", { class: "store-meta", text: unknown ? "margin n/a" : `${pct(c.margin_pct)} margin` })),
+          h("span", { class: "store-meta", text: unknown ? t("margin n/a") : t("{n} margin", { n: pct(c.margin_pct) }) })),
         h("div", { class: "bar-track" },
           h("span", { class: `bar-fill${unknown ? " is-unknown" : ""}`, style: `--from:${from};width:${width}` }),
           h("span", { class: "bar-value" }, h("strong", { text: usdCompact(c.revenue) }), ` ${share}`)));
@@ -855,12 +1081,12 @@
         lastShares.set(key, share);
         const seg = h("div", { class: "mix-seg", "data-slot": slot || "x", style: `${from}flex:${share} 1 0;background:${colour(slot)}` },
           h("span", { class: "seg-label", "aria-hidden": "true", text: F.pct0.format(share) }));
-        attachTip(seg, [`${paymentName(id)} · ${channelName(channel)}`, `${usd2(part.revenue)} (${pct(share)} of channel revenue)`, `${int(part.completed_orders)} completed orders`]);
+        attachTip(seg, [`${paymentName(id)} · ${channelName(channel)}`, t("{amount} ({share} of channel revenue)", { amount: usd2(part.revenue), share: pct(share) }), t("{n} completed orders", { n: int(part.completed_orders) })]);
         bar.append(seg);
       });
       return h("div", { class: "mix-row" },
         h("div", { class: "mix-head" }, h("strong", { text: channelName(channel) }),
-          h("span", { text: `${usdCompact(revenue)} · ${pct(revenue / total)} of revenue` })),
+          h("span", { text: t("{amount} · {share} of revenue", { amount: usdCompact(revenue), share: pct(revenue / total) }) })),
         bar);
     }));
     requestAnimationFrame(fitSegmentLabels);
@@ -898,49 +1124,49 @@
     const share = (n, d) => (d ? pct(n / d) : dash);
     const tiles = [];
     if (q.duplicate_customers_removed) {
-      const t = q.duplicate_customers_removed;
-      tiles.push({ count: t.count, label: "duplicate customer rows removed",
-        detail: `${int(t.raw_rows)} raw rows became ${int(t.clean_rows)} unique customers.`, model: "stg_customers" });
+      const rule = q.duplicate_customers_removed;
+      tiles.push({ count: rule.count, label: t("duplicate customer rows removed"),
+        detail: t("{raw} raw rows became {clean} unique customers.", { raw: int(rule.raw_rows), clean: int(rule.clean_rows) }), model: "stg_customers" });
     }
     if (q.resent_orders_collapsed) {
-      const t = q.resent_orders_collapsed;
-      tiles.push({ count: t.count, label: "re-sent orders collapsed",
-        detail: `${int(t.raw_rows)} raw rows became ${int(t.clean_rows)} orders; the latest version of each wins.`, model: "stg_orders" });
+      const rule = q.resent_orders_collapsed;
+      tiles.push({ count: rule.count, label: t("re-sent orders collapsed"),
+        detail: t("{raw} raw rows became {clean} orders; the latest version of each wins.", { raw: int(rule.raw_rows), clean: int(rule.clean_rows) }), model: "stg_orders" });
     }
     if (q.walk_in_orders) {
-      const t = q.walk_in_orders;
-      tiles.push({ count: t.count, label: "walk-in orders",
-        detail: `${pct(t.share)} of orders have no customer; they map to the Walk-in member (customer_key = -1).`, model: "dim_customer" });
+      const rule = q.walk_in_orders;
+      tiles.push({ count: rule.count, label: t("walk-in orders"),
+        detail: t("{share} of orders have no customer; they map to the Walk-in member (customer_key = -1).", { share: pct(rule.share) }), model: "dim_customer" });
     }
     if (q.orphan_product_lines) {
-      const t = q.orphan_product_lines;
-      tiles.push({ count: t.count, label: "order lines with an unknown product",
-        detail: `${int(t.product_ids)} product ids missing from the catalogue. ${usd2(t.revenue)} of revenue kept under Unknown product, with margin left null.`, model: "fct_sales" });
+      const rule = q.orphan_product_lines;
+      tiles.push({ count: rule.count, label: t("order lines with an unknown product"),
+        detail: t("{n} product ids missing from the catalogue. {amount} of revenue kept under Unknown product, with margin left null.", { n: int(rule.product_ids), amount: usd2(rule.revenue) }), model: "fct_sales" });
     }
     if (q.blank_discounts_zeroed) {
-      const t = q.blank_discounts_zeroed;
+      const rule = q.blank_discounts_zeroed;
       const lines = q.orphan_product_lines ? q.orphan_product_lines.order_lines : null;
-      tiles.push({ count: t.count, label: "blank discounts read as $0",
-        detail: lines ? `${share(t.count, lines)} of order lines had no discount value.` : "Empty discount fields mean no discount.", model: "stg_order_items" });
+      tiles.push({ count: rule.count, label: t("blank discounts read as $0"),
+        detail: lines ? t("{share} of order lines had no discount value.", { share: share(rule.count, lines) }) : t("Empty discount fields mean no discount."), model: "stg_order_items" });
     }
     if (q.emails_normalised) {
-      const t = q.emails_normalised;
-      tiles.push({ count: t.count, label: "emails trimmed and lower-cased",
-        detail: `Plus ${int(t.blank_to_null)} blank emails stored as null.`, model: "stg_customers" });
+      const rule = q.emails_normalised;
+      tiles.push({ count: rule.count, label: t("emails trimmed and lower-cased"),
+        detail: t("Plus {n} blank emails stored as null.", { n: int(rule.blank_to_null) }), model: "stg_customers" });
     }
-    $("quality").replaceChildren(...tiles.map((t) => h("article", { class: "q-tile" },
-      h("p", { class: "q-value", style: "margin:0" }, countUp(`quality ${t.label}`, t.count, int)),
-      h("h3", { class: "q-label", style: "margin:0", text: t.label }),
-      h("p", { class: "q-detail", text: t.detail }),
-      h("p", { class: "q-model", style: "margin-bottom:0" }, "Fixed in ", h("code", { text: t.model })))));
+    $("quality").replaceChildren(...tiles.map((tile) => h("article", { class: "q-tile" },
+      h("p", { class: "q-value", style: "margin:0" }, countUp(`quality ${tile.label}`, tile.count, int)),
+      h("h3", { class: "q-label", style: "margin:0", text: tile.label }),
+      h("p", { class: "q-detail", text: tile.detail }),
+      h("p", { class: "q-model", style: "margin-bottom:0" }, t("Fixed in"), " ", h("code", { text: tile.model })))));
   }
 
   // ------------------------------------------------------------------ orchestration
   function renderFiltered() {
     const previous = comparableYear();
     $("filter-note").textContent = state.year === ALL
-      ? `Revenue counts completed orders only. Amounts in ${(state.data.meta || {}).currency || "USD"}.`
-      : `Showing ${state.year}${previous ? `, compared with ${previous}` : ""}. Revenue counts completed orders only.`;
+      ? t("Revenue counts completed orders only. Amounts in {currency}.", { currency: (state.data.meta || {}).currency || "USD" })
+      : t(previous ? "Showing {year}, compared with {previous}. Revenue counts completed orders only." : "Showing {year}. Revenue counts completed orders only.", { year: state.year, previous });
     renderKpis();
     renderHeroChart();
     renderMonthly();
@@ -951,11 +1177,14 @@
 
   async function init() {
     if (!reducedMotion) document.documentElement.classList.add("motion");
+    translatePage();
     setupTheme();
     try {
       const values = await Promise.all(DATA_FILES.map(loadJSON));
       state.data = Object.fromEntries(DATA_FILES.map((name, i) => [name, values[i]]));
       renderIdentity();
+      setupLanguageSwitch();
+      renderBackLink();
       setupFilters();
       renderBuildLine();
       renderMonthlyTable();

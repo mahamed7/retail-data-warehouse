@@ -1,0 +1,68 @@
+{% extends "core/base.html" %}
+{% load i18n importer %}
+{% block title %}{{ upload.get_status_display }}{% endblock %}
+{% block content %}
+{% get_current_language as LANGUAGE_CODE %}
+<p><a href="{% url 'uploads:list' shop.id %}">{% translate "Sales files" %}</a></p>
+<h1>{{ upload.get_status_display }}</h1>
+<p>{{ upload.original_name }} · {{ upload.created_at|date:"DATETIME_FORMAT" }}</p>
+
+{% if upload.is_active %}
+<div class="card" role="status">
+  <p>{% translate "Your file is safe with us. Reading it takes about a minute, sometimes longer when others are waiting." %}</p>
+  <p>{% translate "This page refreshes by itself. You can also close it and come back later." %}</p>
+  <p><a href="{% url 'uploads:detail' shop.id upload.id %}">{% translate "Check again" %}</a></p>
+</div>
+{% elif upload.status == "done" %}
+<div class="card">
+  {% if replaced %}<p>{% translate "A newer file has replaced this one on your dashboard." %}</p>
+  {% else %}<p>{% translate "Your dashboard now shows this file." %}</p>{% endif %}
+  {% url 'shops:dashboard' shop.id as dashboard_url %}{% if dashboard_url %}
+  <p><a class="button" href="{{ dashboard_url }}?lang={{ LANGUAGE_CODE }}">{% translate "Open the dashboard" %}</a></p>{% endif %}
+</div>
+{% elif upload.status == "needs_fixing" %}
+<div class="card">
+  <p>{% translate "Some rows could not be understood, so your dashboard was not changed. Fix them in your file and upload it again." %}</p>
+  <p><a class="button" href="{% url 'uploads:create' shop.id %}">{% translate "Upload the fixed file" %}</a></p>
+  {% if upload.can_leave_rows_out %}
+  <p>{% translate "Or use only the good rows. The sales in the other rows will be missing from your dashboard." %}</p>
+  <form method="post" action="{% url 'uploads:continue' shop.id upload.id %}">{% csrf_token %}
+    <button class="button secondary" type="submit">{% translate "Leave these rows out and continue" %}</button>
+  </form>
+  {% endif %}
+</div>
+{% else %}
+<div class="card">
+  <p>{{ reason }}</p>
+  <p><a class="button" href="{% url 'uploads:create' shop.id %}">{% translate "Upload a sales file" %}</a></p>
+</div>
+{% endif %}
+
+{% if report %}
+<section class="card">
+  <h2>{% translate "What we read" %}</h2>
+  <dl>
+    <dt>{% translate "Rows in the file" %}</dt><dd>{{ report.rows_read }}</dd>
+    <dt>{% translate "Rows we could use" %}</dt><dd>{{ report.rows_imported }}</dd>
+    <dt>{% translate "Orders" %}</dt><dd>{{ report.orders }}</dd>
+    {% if first_sale %}<dt>{% translate "Period" %}</dt><dd>{{ first_sale|date:"DATE_FORMAT" }} – {{ last_sale|date:"DATE_FORMAT" }}</dd>{% endif %}
+    <dt>{% translate "Revenue" %}</dt><dd>{{ report.revenue|floatformat:"2g" }} {{ report.currency }}</dd>
+  </dl>
+  {% if report.warnings %}
+  <h3>{% translate "Good to know" %}</h3>
+  <ul>{% for warning in report.warnings %}<li>{{ warning|importer_text }}</li>{% endfor %}</ul>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if upload.problems %}
+<section class="card">
+  <h2>{% if upload.status == "done" %}{% translate "Rows left out" %}{% else %}{% translate "Rows to fix" %}{% endif %}</h2>
+  <ul>{% for item in upload.problems %}
+    <li><strong>{% blocktranslate with row=item.row %}Row {{ row }}{% endblocktranslate %}:</strong> {{ item.problem|importer_text }}</li>{% endfor %}
+  </ul>
+  {% if problems_not_shown %}<p>{% blocktranslate count number=problems_not_shown %}And {{ number }} more row.{% plural %}And {{ number }} more rows.{% endblocktranslate %}</p>{% endif %}
+  {% if upload.rejected_file %}<p><a href="{% url 'uploads:rejected' shop.id upload.id %}">{% translate "Download these rows for Excel" %}</a></p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

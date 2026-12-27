@@ -27,3 +27,6 @@ reports/
 
 # Real shops: sales files, reports and dashboards must never be committed
 data/shops/
+
+# Web app: accounts database and uploaded files
+data/web/

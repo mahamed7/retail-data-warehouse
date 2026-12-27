@@ -189,6 +189,7 @@ python pipeline/run_shop.py sales.xlsx --shop "Hodan Mini Market"
 
 This reads a shop's own Excel or CSV file, explains any rows it cannot use, and builds a private
 dashboard in a separate database. See [Use it with your own shop](docs/import-your-shop.md).
+There is also a [web app](web/README.md) where shop owners sign in and upload files themselves; it is not hosted yet.
 
 Then ask the warehouse questions. A few examples are in [`warehouse/analyses`](warehouse/analyses):
 
@@ -327,6 +328,7 @@ retail-data-warehouse/
 │   └── analyses/              # business-question SQL
 ├── orchestration/             # Airflow DAG, local Airflow stack, DAG tests
 ├── dashboard/                 # static dashboard + export from the marts
+├── web/                       # web app: accounts, uploads, private dashboards
 ├── examples/                  # example shop files to try the import with
 ├── docs/
 │   ├── import-your-shop.md    # how to use it with a real shop

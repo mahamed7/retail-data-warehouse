@@ -45,6 +45,12 @@ def shop_id(name: str) -> str:
     return f"{readable or 'shop'}_{hashlib.sha256(name.casefold().encode()).hexdigest()[:8]}"
 
 
+def explicit_id(value: str) -> str:
+    if not re.fullmatch(r"[a-z0-9_]{1,50}", value):
+        raise argparse.ArgumentTypeError("use up to 50 lowercase letters, digits and underscores")
+    return value
+
+
 def ensure_database(name: str) -> None:
     params = {**load_raw.connection_params(os.environ), "dbname": "postgres"}
     with psycopg.connect(autocommit=True, **params) as conn:
@@ -66,9 +72,11 @@ def write_site(folder: Path) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Import a shop's sales file and build its private dashboard.")
     import_shop.add_import_arguments(parser)
+    parser.add_argument("--id", type=explicit_id,
+                        help="folder and database name (default: from the shop's name); the web app sets it")
     args = parser.parse_args(argv)
 
-    identifier = shop_id(args.shop)
+    identifier = args.id or shop_id(args.shop)
     database = f"shop_{identifier}"
     args.out = SHOPS_DIR / identifier
     site = args.out / "site"
@@ -92,7 +100,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("Building", [dbt_command(), "build", "--full-refresh", "--profiles-dir", ".",
                       "--target-path", str(args.out / "dbt"), "--log-path", str(args.out / "dbt")], warehouse),
         ("Writing the dashboard", [python, str(REPO / "dashboard/export_data.py"), "--out", str(site / "data"),
-                                   "--business", args.shop, "--currency", args.currency], REPO),
+                                   f"--business={args.shop}", f"--currency={args.currency}"], REPO),
     ]
     env = {**os.environ, "PGDATABASE": database}
     for label, command, folder in steps:

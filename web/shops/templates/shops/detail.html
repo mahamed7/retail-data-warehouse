@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{{ shop.name }}{% endblock %}
+{% block content %}
+{% get_current_language as LANGUAGE_CODE %}
+<h1>{{ shop.name }}</h1>
+<section class="card">
+  {% if has_dashboard %}
+  <a class="button" href="{% url 'shops:dashboard' shop.id %}?lang={{ LANGUAGE_CODE }}">{% translate "See the dashboard" %}</a>
+  <a class="button secondary" href="{% url 'uploads:list' shop.id %}">{% translate "Sales files" %}</a>
+  {% else %}
+  <p>{% translate "There is no dashboard yet. Add your first sales file and we will make one." %}</p>
+  <a class="button" href="{% url 'uploads:list' shop.id %}">{% translate "Upload your first file" %}</a>
+  {% endif %}
+</section>
+{% if is_owner %}
+<p><a href="{% url 'shops:people' shop.id %}">{% translate "People who can see this shop" %}</a></p>
+<p><a href="{% url 'shops:edit' shop.id %}">{% translate "Change the shop name" %}</a></p>
+{% endif %}
+<p><a href="{% url 'shops:list' %}">{% translate "All your shops" %}</a></p>
+{% endblock %}

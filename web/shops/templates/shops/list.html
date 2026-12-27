@@ -1,0 +1,21 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Your shops" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Your shops" %}</h1>
+{% for invitation in invitations %}
+<section class="card">
+  <h2>{% blocktranslate with shop=invitation.shop.name %}Join {{ shop }}?{% endblocktranslate %}</h2>
+  <p>{% blocktranslate with email=invitation.invited_by.email role=invitation.get_role_display %}{{ email }} invited you. Your role: {{ role }}.{% endblocktranslate %}</p>
+  <form method="post" action="{% url 'shops:invitation_accept' invitation.id %}">{% csrf_token %}<button class="button">{% translate "Join" %}</button></form>
+  <form method="post" action="{% url 'shops:invitation_decline' invitation.id %}">{% csrf_token %}<button class="button secondary">{% translate "No, thank you" %}</button></form>
+</section>
+{% endfor %}
+{% for shop in shops %}
+<a class="card" href="{% url 'shops:detail' shop.id %}">{{ shop.name }}</a>
+{% empty %}
+<p class="card">{% translate "You have no shops yet." %}</p>
+{% endfor %}
+<p><a class="button" href="{% url 'shops:create' %}">{% translate "Add a shop" %}</a></p>
+<p><a href="{% url 'accounts:password_change' %}">{% translate "Change your password" %}</a></p>
+{% endblock %}

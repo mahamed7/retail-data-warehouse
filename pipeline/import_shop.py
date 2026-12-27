@@ -23,13 +23,15 @@ import io
 import json
 import re
 import sys
+import zipfile
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
-from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
+from xml.parsers import expat
 
 CENT = Decimal("0.01")
 GRAM = Decimal("0.001")
@@ -38,6 +40,23 @@ MAX_MONEY = Decimal("9999999999.99")  # numeric(12, 2) in the warehouse
 MAX_QUANTITY = Decimal("999999999.999")  # numeric(12, 3)
 EARLIEST_SALE = date(2000, 1, 1)
 HEADER_SEARCH_ROWS = 20
+
+# Used with --limit-size, for files from people we do not know. A real sales book is far smaller;
+# a small file made to fill the computer's memory is not.
+MAX_UNZIPPED_BYTES = 200 * 1024 * 1024
+MAX_ROWS = 300_000
+MAX_CELLS = 5_000_000
+MAX_COLUMNS = 200
+MAX_CHARACTERS = 100_000_000
+MAX_CELL_CHARACTERS = 1_000_000  # Excel allows 32,767
+MAX_TAGS = 10_000_000  # time: about 3 for each cell
+MAX_TAGS_HELD = 1_500_000  # memory: one for each row or different text
+MAX_TAGS_IN_ROW = 70_000  # a full row has 16,384 cells of up to 4 tags
+MAX_TAGS_READ_WHOLE = 200_000  # styles are the largest: up to 65,000 of about 3 tags
+
+EXCEL_ROWS = 1_048_576
+SHOWN = 100  # characters of a value repeated in a message
+KEPT = 500  # characters of a cell in rejected_rows.csv; one long text can stand in every row
 
 # Column names shops use, in English and Somali. Compared in lower case, letters and digits only.
 SYNONYMS: dict[str, tuple[str, ...]] = {
@@ -110,30 +129,199 @@ class Sheet:
     rows: list[list[Any]]  # as in the file, so rows[0] is row 1
 
 
-def read_file(path: Path) -> list[Sheet]:
+def too_large(what: str) -> ImportProblem:
+    return ImportProblem(f"The file is too large: {what}. Delete empty rows and columns, or split it.")
+
+
+def not_from_excel() -> ImportProblem:
+    """The XML defines entities: harmless files never do, hostile ones unpack themselves or read our disk with it."""
+    return ImportProblem("This file contains instructions that Excel never writes. Open it in Excel, save it again "
+                         "as .xlsx and use the new file.")
+
+
+def read_file(path: Path, limit_size: bool = False) -> list[Sheet]:
     if not path.is_file():
         raise ImportProblem(f"The file {path} does not exist.")
     kind = path.suffix.lower()
     if kind in (".xlsx", ".xlsm"):
-        return read_excel(path)
+        return read_excel(path, limit_size)
     if kind == ".xls":
         raise ImportProblem("This is an old Excel file (.xls). Open it in Excel and save it as .xlsx or CSV.")
     if kind in (".csv", ".txt", ".tsv"):
-        return [Sheet(path.name, read_csv(path.read_bytes()))]
+        data = path.read_bytes()
+        if limit_size and data.count(b"\n") + data.count(b"\r") > 2 * MAX_ROWS:  # a line may end in both
+            raise too_large(f"it has more than {MAX_ROWS} rows")
+        try:
+            rows = read_csv(data)
+        except (csv.Error, UnicodeError) as error:
+            raise ImportProblem(f"The CSV file could not be read ({error}). Is it damaged?") from error
+        if limit_size:
+            for number, row in enumerate(rows, start=1):
+                if any(row[MAX_COLUMNS:]):  # empty columns at the end do no harm
+                    raise too_large(f"the sheet '{path.name}' has {number} rows and {len(row)} columns")
+        return [Sheet(path.name, rows)]
     raise ImportProblem(f"Files ending in '{kind}' are not supported. Save the file as .xlsx or .csv.")
 
 
-def read_excel(path: Path) -> list[Sheet]:
-    from openpyxl import load_workbook  # only needed for Excel files
+class CheckedArchive(zipfile.ZipFile):
+    """An .xlsx whose XML is counted before openpyxl builds objects from it, about 100 bytes for a 4-byte tag."""
 
+    freed = "row"  # the element openpyxl empties as soon as it has read it; everything else stays in memory
+
+    def open(self, name: Any, *args: Any, **kwargs: Any) -> Any:  # read piece by piece: sheets and texts
+        self.check(name, self.freed)
+        return super().open(name, *args, **kwargs)
+
+    def read(self, name: Any, pwd: bytes | None = None) -> bytes:  # read whole: styles, the list of sheets, ...
+        self.check(name, None)
+        with super().open(name) as source:
+            return source.read()
+
+    def check(self, name: str, freed: str | None) -> None:
+        checked: set[Any] = self.__dict__.setdefault("checked", set())
+        if (name, freed) not in checked:
+            with super().open(name) as source:
+                check_xml(source, freed)
+            checked.add((name, freed))
+
+
+def check_xml(source: Any, freed: str | None) -> None:
+    tags = held = in_row = depth = row_depth = run = characters = given = 0
+    most = MAX_TAGS_HELD if freed else MAX_TAGS_READ_WHOLE
+    freed = f"http://schemas.openxmlformats.org/spreadsheetml/2006/main {freed}"
+
+    def start(name: str, _attributes: Any) -> None:
+        nonlocal tags, held, in_row, depth, row_depth, run
+        tags += 1
+        depth += 1
+        run = 0
+        if row_depth:
+            in_row += 1
+        else:
+            held += 1
+            if name == freed:
+                row_depth, in_row = depth, 0
+        if held > most or in_row > MAX_TAGS_IN_ROW or tags > MAX_TAGS:
+            raise too_large("it is too big when unpacked")
+
+    def end(_name: str) -> None:
+        nonlocal depth, row_depth, run
+        if depth == row_depth:
+            row_depth = 0
+        depth -= 1
+        run = 0
+
+    def words(data: str) -> None:
+        nonlocal run, characters
+        run += len(data)
+        characters += len(data)
+        if run > MAX_CELL_CHARACTERS or characters > MAX_CHARACTERS:
+            raise too_large("it has too much text")
+
+    def doctype(*_: Any) -> None:
+        raise not_from_excel()
+
+    parser = expat.ParserCreate(None, " ")
+    parser.buffer_text = True
+    parser.StartElementHandler, parser.EndElementHandler, parser.CharacterDataHandler = start, end, words
+    parser.StartDoctypeDeclHandler = doctype
     try:
-        # Not read-only mode: that trusts the sheet size written in the file, which some
-        # programs get wrong, and rows would go missing.
-        book = load_workbook(path, data_only=True)
+        while data := source.read(1 << 16):
+            parser.Parse(data)
+            given += len(data)
+            if given - parser.CurrentByteIndex > MAX_CELL_CHARACTERS:  # one endless tag or comment
+                raise too_large("it is too big when unpacked")
+        parser.Parse(b"", True)
+    except expat.ExpatError:
+        pass  # not XML, or damaged: openpyxl stops at the same place and says so
+
+
+def read_excel(path: Path, limit_size: bool = False) -> list[Sheet]:
+    from openpyxl.reader.excel import ExcelReader  # only needed for Excel files
+
+    class Reader(ExcelReader):
+        def read_strings(self) -> None:
+            self.archive.freed = "si"
+            super().read_strings()
+            self.archive.freed = "row"
+
+        def read_chartsheet(self, *_: Any) -> None:
+            pass  # a chart holds no sales
+
+    reader = None
+    try:
+        # Read-only, so only cells with a value take memory: openpyxl's normal reader also makes an object
+        # for every empty or merged cell, and a 5 KB file can ask for billions.
+        reader = Reader(path, read_only=True, data_only=True, keep_links=False)
+        if limit_size:
+            if sum(entry.file_size for entry in reader.archive.infolist()) > MAX_UNZIPPED_BYTES:
+                raise too_large("it is too big when unpacked")  # Python never unpacks more than was declared
+            reader.archive.close()
+            reader.archive = CheckedArchive(path)
+        reader.read()
+        used: Counter[str] = Counter()
+        return [read_sheet(sheet, used, limit_size) for sheet in reader.wb.worksheets if sheet.sheet_state == "visible"]
+    except (ImportProblem, MemoryError):
+        raise
     except Exception as error:
+        error = error.__cause__ or error  # openpyxl wraps the real reason in advice for programmers
+        if type(error).__module__ == "defusedxml.common":
+            raise not_from_excel() from error
         raise ImportProblem(f"Excel could not be read ({error}). Is it password protected or damaged?") from error
-    return [Sheet(sheet.title, [list(row) for row in sheet.iter_rows(values_only=True)])
-            for sheet in book.worksheets if sheet.sheet_state == "visible"]
+    finally:
+        if reader:
+            reader.archive.close()  # or Windows keeps the file locked
+
+
+def read_sheet(sheet: Any, used: Counter[str], limit_size: bool) -> Sheet:
+    """The values of a sheet, each where its own address says.
+
+    openpyxl's read-only rows are not used: they trust the size written in the file, skip rows that are out
+    of order and show what is hidden under merged cells. Its cell parser is the one its normal reader uses.
+    """
+    from openpyxl.worksheet._reader import WorkSheetParser
+
+    book, rows = sheet.parent, {}
+    with sheet._get_source() as source:
+        parser = WorkSheetParser(source, sheet._shared_strings, data_only=True, epoch=book.epoch,
+                                 date_formats=book._date_formats, timedelta_formats=book._timedelta_formats)
+        for _, cells in parser.parse():
+            parser.row_dimensions.clear()  # row heights
+            for cell in cells:
+                number, column, value = cell["row"], cell["column"], cell["value"]
+                if number > EXCEL_ROWS:
+                    raise ValueError(f"there is no row {number} in Excel")
+                if value is None:
+                    if number in rows:
+                        rows[number].pop(column, None)
+                    continue
+                rows.setdefault(number, {})[column] = value
+                if limit_size:
+                    used["cells"] += 1
+                    used["characters"] += len(value) if isinstance(value, str) else 0
+                    if column > MAX_COLUMNS or used["cells"] > MAX_CELLS:
+                        raise too_large(f"the sheet '{sheet.title}' has {number} rows and {column} columns")
+                    if used["characters"] > MAX_CHARACTERS:  # Excel stores a repeated text only once
+                        raise too_large("it has too much text")
+            if limit_size and len(rows) > MAX_ROWS:
+                raise too_large(f"it has more than {MAX_ROWS} rows")
+
+    for merged in parser.merged_cells.mergeCell if parser.merged_cells else ():  # Excel shows only the first cell
+        left, top, right, bottom = merged.bounds
+        covered = range(top, bottom + 1) if bottom - top < len(rows) else list(rows)
+        used["merged"] += len(covered)
+        if limit_size and used["merged"] > MAX_CELLS:
+            raise too_large("it is too big when unpacked")
+        for number in covered:
+            for column in [at for at in rows.get(number, ()) if top <= number <= bottom and left <= at <= right]:
+                if (number, column) != (top, left):
+                    del rows[number][column]
+
+    filled = []
+    for number in range(1, max(rows, default=0) + 1):
+        cells = rows.pop(number, None)
+        filled.append([cells.get(column) for column in range(1, max(cells) + 1)] if cells else [])
+    return Sheet(sheet.title, filled)
 
 
 def decode(data: bytes) -> str:
@@ -170,23 +358,26 @@ def simplify(value: Any) -> str:
     return " ".join(re.sub(r"[\W_]+", " ", str(value if value is not None else "").casefold()).split())
 
 
+KNOWN_NAMES = {key: [simplify(name) for name in names] for key, names in SYNONYMS.items()}
 NAME_TO_FIELD = {simplify(name): key for key, names in SYNONYMS.items() for name in names}
 
 
 def match_header(row: Sequence[Any], overrides: Mapping[str, str]) -> dict[str, int]:
     """Field -> column position. Explicit choices win over recognised names."""
-    names = [re.sub(r" (usd|slsh|sos|etb)$", "", simplify(cell)) for cell in row]
+    names: dict[str, list[int]] = {}
+    for i, cell in enumerate(row):
+        names.setdefault(re.sub(r" (usd|slsh|sos|etb)$", "", simplify(cell)), []).append(i)
     columns: dict[str, int] = {}
     for key, wanted in overrides.items():
         exact = [i for i, cell in enumerate(row) if simplify(cell) == simplify(wanted)]
         if exact:
             columns[key] = exact[0]
     taken = set(columns.values())
-    for key, synonyms in SYNONYMS.items():
+    for key, synonyms in KNOWN_NAMES.items():
         if key in columns:
             continue
         for synonym in synonyms:  # in order, so the most specific common name wins
-            position = next((i for i, name in enumerate(names) if name == simplify(synonym) and i not in taken), None)
+            position = next((i for i in names.get(synonym, ()) if i not in taken), None)
             if position is not None:
                 columns[key] = position
                 taken.add(position)
@@ -237,6 +428,12 @@ def text(value: Any) -> str:
     return " ".join(str(value).split())
 
 
+def shown(value: Any) -> str:
+    """A value as a message repeats it: enough to find it in the file."""
+    value = text(value)
+    return value if len(value) <= SHOWN else f"{value[:SHOWN]}\u2026"
+
+
 def currency_of(value: Any) -> str | None:
     """Currency named in an amount such as '$5' or '5,000 SLSH'."""
     if not isinstance(value, str):
@@ -271,14 +468,14 @@ def parse_number(value: Any, label: str) -> Decimal | None:
         thousands, point = (",", ".") if body.rfind(".") > body.rfind(",") else (".", ",")
         whole = body.split(point)[0]
         if body.count(point) != 1 or not re.fullmatch(rf"\d{{1,3}}({re.escape(thousands)}\d{{3}})+", whole):
-            raise RowProblem(f"{label} '{raw}' is not a number")
+            raise RowProblem(f"{label} '{shown(raw)}' is not a number")
         body = body.replace(thousands, "").replace(point, ".")
     elif re.fullmatch(r"\d{1,3}(,\d{3})+", body):
         body = body.replace(",", "")
     elif body.count(",") == 1:
         body = body.replace(",", ".")
     if not re.fullmatch(r"\d+(\.\d*)?|\.\d+", body):
-        raise RowProblem(f"{label} '{raw}' is not a number")
+        raise RowProblem(f"{label} '{shown(raw)}' is not a number")
     return -Decimal(body) if negative else Decimal(body)
 
 
@@ -321,7 +518,7 @@ def parse_when(value: Any, clock: Any, order: str, today: date) -> datetime:
 
 
 def parse_date_text(raw: str, order: str) -> datetime:
-    problem = RowProblem(f"date '{raw}' is not a date" if raw else "date is empty")
+    problem = RowProblem(f"date '{shown(raw)}' is not a date" if raw else "date is empty")
     if not raw:
         raise problem
     rest = ""
@@ -361,7 +558,7 @@ def parse_clock(value: Any) -> time:
             return time(hour, int(match[2]), int(match[3] or 0))
         except ValueError:
             pass
-    raise RowProblem(f"time '{raw}' is not a time")
+    raise RowProblem(f"time '{shown(raw)}' is not a time")
 
 
 def money(value: Decimal) -> Decimal:
@@ -391,13 +588,13 @@ def work_out_amounts(
         raise RowProblem("discount is negative")
     exact = quantity.quantize(GRAM, rounding=ROUND_HALF_UP)
     if exact == 0:
-        raise RowProblem(f"quantity {quantity} is too small")
+        raise RowProblem(f"quantity {shown(quantity)} is too small")
 
     if price is not None:
         gross = money(quantity * price)
         net = gross - money(discount or Decimal(0))
         if net < 0:
-            raise RowProblem(f"discount {discount} is more than the sale ({gross})")
+            raise RowProblem(f"discount {shown(discount)} is more than the sale ({gross})")
         if total is not None and abs(net - total) > TOLERANCE:
             # Without a discount column, a lower total means a discount was given.
             if discount is None and total < net:
@@ -405,7 +602,7 @@ def work_out_amounts(
             elif discount is not None and abs(gross - total) <= TOLERANCE:
                 pass  # the total column is before discount
             else:
-                raise RowProblem(f"{text(quantity)} x {text(price)} does not match the total {text(total)}")
+                raise RowProblem(f"{shown(quantity)} x {shown(price)} does not match the total {shown(total)}")
     else:
         net = money(total)  # the total is what was paid, after any discount
         price = (net + (discount or 0)) / quantity
@@ -450,7 +647,7 @@ def build(
 ) -> Result:
     today = today or date.today()
     sheet, header_at, columns, others = find_table(sheets, overrides or {}, sheet_name)
-    header = [text(cell) for cell in sheet.rows[header_at]]
+    header = [text(cell)[:KEPT] for cell in sheet.rows[header_at]]
     body = [(number, row) for number, row in enumerate(sheet.rows[header_at + 1:], start=header_at + 2)
             if any(text(cell) for cell in row)]
     result = Result({name: [] for name in OUTPUT_COLUMNS}, [], header,
@@ -507,9 +704,12 @@ def build(
             status_text = simplify(cell(row, "status"))
             status = STATUS_NAMES.get(status_text) if status_text else "completed"
             if status is None:
-                raise RowProblem(f"status '{text(cell(row, 'status'))}' is not known; use completed, cancelled or returned")
+                raise RowProblem(f"status '{shown(cell(row, 'status'))}' is not known; use completed, cancelled or returned")
         except RowProblem as problem:
             result.rejected.append((number, str(problem), list(row)))
+            continue
+        except InvalidOperation:  # more digits than Decimal can round
+            result.rejected.append((number, "the amount is too large to be a real sale", list(row)))
             continue
 
         store_name = text(cell(row, "store")) or shop
@@ -583,7 +783,7 @@ def build(
         warn(f"{repeated} line(s) repeat another line on the same receipt. They were kept; check they are not copies.")
     if mixed_receipts:
         warn(f"{len(mixed_receipts)} receipt(s) have lines that disagree on customer, payment, channel or status, for example "
-             f"'{sorted(mixed_receipts)[0]}'. The first value was used for the whole receipt.")
+             f"'{shown(sorted(mixed_receipts)[0])}'. The first value was used for the whole receipt.")
     if changed := sum(len(values) > 1 for values in costs.values()):
         warn(f"{changed} product(s) have more than one cost. The latest was used for every sale, so past margins are approximate.")
     if products and (unknown := sum("unit_cost" not in product for product in products.values())):
@@ -620,7 +820,7 @@ def write_rejected(result: Result, path: Path) -> None:
         writer = csv.writer(handle)
         writer.writerow(["row", "problem", *map(safe_cell, result.header)])
         for number, reason, cells in result.rejected:
-            writer.writerow([number, safe_cell(reason), *map(safe_cell, cells)])
+            writer.writerow([number, *(safe_cell(value)[:KEPT] for value in (reason, *cells))])
 
 
 def summary(result: Result, shop: str, currency: str) -> dict[str, Any]:
@@ -668,9 +868,11 @@ def run(args: argparse.Namespace) -> int:
     """Import one file as described by the parsed command line; returns the exit code."""
     rejected_path = args.out / "rejected_rows.csv"
     try:
-        result = build(read_file(args.file), args.shop, overrides=dict(args.map), sheet_name=args.sheet,
+        result = build(read_file(args.file, args.limit_size), args.shop, overrides=dict(args.map), sheet_name=args.sheet,
                        date_order=args.date_order, fill_down_dates=args.fill_down_dates, currency=args.currency)
-    except ImportProblem as problem:
+    except (ImportProblem, MemoryError) as problem:
+        if isinstance(problem, MemoryError):
+            problem = too_large("it is too big when unpacked")
         print(f"Import stopped: {problem}", file=sys.stderr)
         return 1
     report = summary(result, args.shop, args.currency)
@@ -715,6 +917,8 @@ def add_import_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--date-order", choices=("dmy", "mdy"), help="how to read 03/04/2025 (default: worked out from the file)")
     parser.add_argument("--fill-down-dates", action="store_true", help="an empty date means the same day as the row above")
     parser.add_argument("--skip-bad-rows", action="store_true", help="import the good rows and leave the rest out")
+    parser.add_argument("--limit-size", action="store_true",
+                        help="refuse a file that is unreasonably large when opened; the web app sets it")
 
 
 def main(argv: Sequence[str] | None = None) -> int:

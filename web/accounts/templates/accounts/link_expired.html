@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "This link no longer works" %}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{% translate "This link no longer works" %}</h1>
+  <p>{% translate "The link is too old or was not copied completely." %}</p>
+  <p><a class="button" href="{% url again %}">{% translate "Get a new link" %}</a></p>
+</section>
+{% endblock %}

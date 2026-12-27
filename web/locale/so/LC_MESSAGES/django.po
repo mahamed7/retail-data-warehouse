@@ -1,0 +1,1227 @@
+# Somali texts for the web app, in the order the pages use them. No fluent speaker has checked them yet.
+# "check with a Somali speaker" marks the wordings we are least sure of.
+# After a change: python manage.py check_translations --compile
+msgid ""
+msgstr ""
+"Project-Id-Version: dukaan-web\n"
+"Language: so\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# check with a Somali speaker
+msgid "Skip to content"
+msgstr "U gudub nuxurka bogga"
+
+msgid "Language"
+msgstr "Luqadda"
+
+msgid "Sign out"
+msgstr "Ka bax"
+
+msgid "Sign in"
+msgstr "Soo gal"
+
+msgid "Page not found"
+msgstr "Bogga lama helin"
+
+msgid "It may have moved, or your account may not have access to it."
+msgstr "Waxaa laga yaabaa in la raray, ama akoonkaagu uusan oggolaansho u haysan."
+
+msgid "Go to the start page"
+msgstr "Tag bogga hore"
+
+msgid "Know how your shop is doing"
+msgstr "Ogow sida dukaankaagu u socdo"
+
+msgid "Upload your sales book from Excel and see what sells, when, and what you earn."
+msgstr ""
+"Soo geli buuggaaga iibka ee Excel-ka, kadibna arag waxa iibsama, goorta ay iibsamaan iyo inta aad ka hesho."
+
+msgid "How it works"
+msgstr "Sida uu u shaqeeyo"
+
+msgid "Send your sales book"
+msgstr "Soo dir buuggaaga iibka"
+
+msgid "An Excel or CSV file, just as you keep it today."
+msgstr "Fayl Excel ama CSV ah, sida aad hadda u hayso."
+
+msgid "We check every row"
+msgstr "Saf kasta waan hubinnaa"
+
+msgid "If a row has a mistake, we show you which one and how to fix it."
+msgstr "Haddii saf khalad ku jiro, waxaan ku tusaynaa safka iyo sida loo saxo."
+
+# check with a Somali speaker
+msgid "See your dashboard"
+msgstr "Arag warbixintaada"
+
+msgid "Your sales by month, product type and payment, on your phone."
+msgstr "Iibkaaga oo u kala qaybsan bil, nooca alaabta iyo habka lacag-bixinta, taleefankaagana ka arag."
+
+msgid "Your figures are private. Only the people in your shop can see them."
+msgstr "Xogtaadu waa sir. Dadka dukaankaaga oo keliya ayaa arki kara."
+
+msgid "Your shops"
+msgstr "Dukaamadaada"
+
+msgid "You have no shops yet."
+msgstr "Weli dukaan ma lihid."
+
+msgid "Sales files"
+msgstr "Faylasha iibka"
+
+msgid "No files yet."
+msgstr "Weli ma jiraan faylal."
+
+msgid "email address"
+msgstr "ciwaanka iimaylka"
+
+msgid "shop name"
+msgstr "magaca dukaanka"
+
+msgid "currency"
+msgstr "nooca lacagta"
+
+msgid "Use a currency code such as USD or SLSH."
+msgstr "Isticmaal koodhka lacagta, sida USD ama SLSH."
+
+# check with a Somali speaker
+msgid "role"
+msgstr "doorka"
+
+msgid "Owner"
+msgstr "Milkiile"
+
+msgid "Staff"
+msgstr "Shaqaale"
+
+msgid "Waiting"
+msgstr "Sugaya"
+
+msgid "Working on it"
+msgstr "Waa laga shaqaynayaa"
+
+msgid "Some rows need fixing"
+msgstr "Safaf ayaa u baahan in la saxo"
+
+msgid "Could not be used"
+msgstr "Lama isticmaali karin"
+
+# check with a Somali speaker
+msgid "Dashboard updated"
+msgstr "Warbixinta waa la cusboonaysiiyay"
+
+msgid "Create an account"
+msgstr "Samayso akoon"
+
+msgid "Email address"
+msgstr "Ciwaanka iimaylka"
+
+msgid "The email or password is not right. Check both and try again."
+msgstr "Iimaylka ama furaha sirta ah ayaa khalad ah. Labadaba hubi oo mar kale isku day."
+
+msgid "Too many tries. Wait 15 minutes and try again, or choose a new password."
+msgstr "Marar badan ayaad isku dayday. Sug 15 daqiiqo oo mar kale isku day, ama dooro fure sir ah oo cusub."
+
+msgid "You already have a Dukaan account"
+msgstr "Hore ayaad u lahayd akoon Dukaan"
+
+msgid ""
+"Someone, probably you, tried to create an account with this email address. You already have one, so just "
+"sign in:"
+msgstr ""
+"Qof, laga yaabo inuu adiga yahay, ayaa isku dayay inuu akoon ku samaysto iimaylkan. Hore ayaad akoon u "
+"lahayd, markaa kaliya soo gal:"
+
+msgid "Forgot your password? You can choose a new one from the same page."
+msgstr "Ma ilowday furaha sirta ah? Isla boggaas ayaad mid cusub ka dooran kartaa."
+
+msgid "No Dukaan account for this email"
+msgstr "Iimaylkan akoon Dukaan ma laha"
+
+msgid ""
+"Someone, probably you, asked for a new password. There is no account we can open with this email address. "
+"Try your other address, or create an account:"
+msgstr ""
+"Qof, laga yaabo inuu adiga yahay, ayaa codsaday fure sir ah oo cusub. Ma jiro akoon aan ku furi karno "
+"iimaylkan. Isku day iimaylkaaga kale, ama samayso akoon:"
+
+msgid "If you did not ask for this, ignore this email."
+msgstr "Haddii aanad tan codsan, iska dhaaf iimaylkan."
+
+msgid "Choose a new Dukaan password"
+msgstr "Dooro furaha sirta ah ee cusub ee Dukaan"
+
+msgid "Open this link to choose a new password. It works once, for one day."
+msgstr "Fur xidhiidhkan si aad u doorato fure sir ah oo cusub. Hal mar ayuu shaqaynayaa, muddo hal maalin ah."
+
+msgid "If you did not ask for this, ignore this email. Your password stays the same."
+msgstr "Haddii aanad tan codsan, iska dhaaf iimaylkan. Furahaaga sirta ah waxba iskama beddelayaan."
+
+msgid "Finish your Dukaan account"
+msgstr "Dhammaystir akoonkaaga Dukaan"
+
+msgid "Open this link to choose your password. It works for one day."
+msgstr "Fur xidhiidhkan si aad u doorato furahaaga sirta ah. Wuxuu shaqaynayaa hal maalin."
+
+msgid "If you did not ask for this, ignore this email. No account will be made."
+msgstr "Haddii aanad tan codsan, iska dhaaf iimaylkan. Akoon lama samayn doono."
+
+# check with a Somali speaker
+msgid "This link no longer works"
+msgstr "Xidhiidhkani ma shaqaynayo hadda"
+
+msgid "The link is too old or was not copied completely."
+msgstr "Xidhiidhku waa duugoobay ama si buuxda looma koobiyayn."
+
+msgid "The link is too old or was already used."
+msgstr "Xidhiidhku waa duugoobay ama hore ayaa loo isticmaalay."
+
+msgid "Get a new link"
+msgstr "Hel xidhiidh cusub"
+
+msgid "Forgot your password?"
+msgstr "Ma ilowday furaha sirta ah?"
+
+msgid "Change your password"
+msgstr "Beddel furahaaga sirta ah"
+
+msgid "Save the new password"
+msgstr "Kaydi furaha sirta ah ee cusub"
+
+msgid "Choose a new password"
+msgstr "Dooro fure sir ah oo cusub"
+
+msgid "Choose your password"
+msgstr "Dooro furahaaga sirta ah"
+
+msgid "Type your email address and we will send you a link."
+msgstr "Qor iimaylkaaga, waxaan kuu soo diri doonnaa xidhiidh."
+
+msgid "Send me the link"
+msgstr "Ii soo dir xidhiidhka"
+
+msgid "Check your email"
+msgstr "Eeg iimaylkaaga"
+
+msgid ""
+"We sent you an email with the next step. It can take a few minutes. If it does not come, look in the spam "
+"folder."
+msgstr ""
+"Waxaan kuu dirnay iimayl sheegaya tallaabada xigta. Dhawr daqiiqo ayay qaadan kartaa. Haddii uusan iman, ka "
+"eeg galka spam-ka."
+
+msgid "We will send you an email with a link. Open it to choose your password."
+msgstr "Waxaan kuu soo diri doonnaa iimayl leh xidhiidh. Fur si aad u doorato furahaaga sirta ah."
+
+msgid "I already have an account"
+msgstr "Hore ayaan akoon u lahaa"
+
+msgid "Your account will use %(email)s."
+msgstr "Akoonkaagu wuxuu isticmaali doonaa %(email)s."
+
+msgid "Create my account"
+msgstr "Samee akoonkayga"
+
+msgid "Your new password is saved. Sign in with it now."
+msgstr "Furahaaga sirta ah ee cusub waa la kaydiyay. Hadda ku soo gal."
+
+# check with a Somali speaker
+msgid "Your new password is saved. Other devices have been signed out."
+msgstr "Furahaaga sirta ah ee cusub waa la kaydiyay. Qalabka kale waa laga saaray akoonka."
+
+msgid "This account is already made. Sign in to continue."
+msgstr "Akoonkan hore ayaa loo sameeyay. Soo gal si aad u sii waddo."
+
+msgid "Your account is ready."
+msgstr "Akoonkaagu waa diyaar."
+
+msgid "US dollars (USD)"
+msgstr "Doolarka Maraykanka (USD)"
+
+msgid "Somaliland shillings (SLSH)"
+msgstr "Shilinka Somaliland (SLSH)"
+
+msgid "Ethiopian birr (ETB)"
+msgstr "Birta Itoobiya (ETB)"
+
+msgid "Djibouti francs (DJF)"
+msgstr "Faranka Jabuuti (DJF)"
+
+msgid "Currency"
+msgstr "Nooca lacagta"
+
+msgid "The money your sales book is written in."
+msgstr "Lacagta uu ku qoran yahay buuggaaga iibku."
+
+msgid "Staff can add sales files and see the dashboard. Owners can also change the shop and its people."
+msgstr ""
+"Shaqaaluhu waxay soo gelin karaan faylasha iibka oo ay arki karaan warbixinta. Milkiilayaashu waxay sidoo "
+"kale beddeli karaan dukaanka iyo dadka ku jira."
+
+msgid "The name cannot start with a dash."
+msgstr "Magacu kuma bilaaban karo jiitin (-)."
+
+msgid "Add a shop"
+msgstr "Ku dar dukaan"
+
+msgid "Save"
+msgstr "Kaydi"
+
+# check with a Somali speaker
+msgid "See the dashboard"
+msgstr "Arag warbixinta"
+
+msgid "There is no dashboard yet. Add your first sales file and we will make one."
+msgstr "Weli warbixin ma jirto. Soo geli faylkaaga iibka ee ugu horreeya, annaga ayaa mid kuu samayn doonna."
+
+msgid "Upload your first file"
+msgstr "Soo geli faylkaaga ugu horreeya"
+
+msgid "People who can see this shop"
+msgstr "Dadka arki kara dukaankan"
+
+msgid "Change the shop name"
+msgstr "Beddel magaca dukaanka"
+
+msgid "All your shops"
+msgstr "Dhammaan dukaamadaada"
+
+msgid "The dashboard shows the new name after your next sales file."
+msgstr "Warbixintu waxay muujin doontaa magaca cusub marka aad soo geliso faylka iibka ee xiga."
+
+msgid "Back to the shop"
+msgstr "Ku noqo dukaanka"
+
+msgid "Join %(shop)s?"
+msgstr "Ma ku biiraysaa %(shop)s?"
+
+msgid "%(email)s invited you. Your role: %(role)s."
+msgstr "%(email)s ayaa ku casuumay. Doorkaagu waa: %(role)s."
+
+msgid "Join"
+msgstr "Ku biir"
+
+msgid "No, thank you"
+msgstr "Maya, mahadsanid"
+
+# check with a Somali speaker
+msgid "Role"
+msgstr "Doorka"
+
+msgid "Save the role"
+msgstr "Kaydi doorka"
+
+msgid "Remove from the shop"
+msgstr "Ka saar dukaanka"
+
+msgid "Invited, has not answered yet. Role: %(role)s."
+msgstr "Waa la casuumay, weli kama jawaabin. Doorka: %(role)s."
+
+msgid "Cancel the invitation"
+msgstr "Jooji casuumaadda"
+
+msgid "Invite someone"
+msgstr "Casuun qof"
+
+msgid ""
+"We do not send a message, so tell them yourself. They sign in with this email address and choose to join."
+msgstr ""
+"Annagu fariin ma dirno, markaa adigu u sheeg. Waxay ku soo galayaan iimaylkan, kadibna waxay dooranayaan "
+"inay ku biiraan."
+
+msgid "Invite"
+msgstr "Casuun"
+
+msgid "The change is saved."
+msgstr "Isbeddelka waa la kaydiyay."
+
+msgid "A shop needs at least one owner. Make someone else an owner first."
+msgstr "Dukaanku wuxuu u baahan yahay ugu yaraan hal milkiile. Marka hore qof kale milkiile ka dhig."
+
+msgid "The invitation is cancelled."
+msgstr "Casuumaadda waa la joojiyay."
+
+msgid "The new name is saved."
+msgstr "Magaca cusub waa la kaydiyay."
+
+msgid "Choose owner or staff."
+msgstr "Dooro milkiile ama shaqaale."
+
+msgid "%(email)s can no longer see this shop."
+msgstr "%(email)s hadda ma arki karo dukaankan."
+
+msgid "This person is already in the shop."
+msgstr "Qofkan hore ayuu ugu jiray dukaanka."
+
+msgid "Invitation saved. Tell %(email)s to sign in with that address and accept it."
+msgstr "Casuumaadda waa la kaydiyay. U sheeg %(email)s inuu iimaylkaas ku soo galo oo uu aqbalo."
+
+msgid "This is not a file we can read. Open it in Excel and save it as .xlsx or .csv."
+msgstr "Faylkan ma akhriyi karno. Ku fur Excel, kadibna u kaydi .xlsx ama .csv."
+
+msgid ""
+"This is an old Excel file, or one protected with a password. Open it in Excel, remove the password, and save"
+" it as .xlsx or .csv."
+msgstr ""
+"Kani waa fayl Excel oo duug ah, ama mid fure sir ah leh. Ku fur Excel, ka saar furaha sirta ah, kadibna u "
+"kaydi .xlsx ama .csv."
+
+msgid "The file is too big. The limit is %(size)s MB."
+msgstr "Faylku aad buu u weyn yahay. Inta ugu badan waa %(size)s MB."
+
+msgid "Your sales file"
+msgstr "Faylkaaga iibka"
+
+msgid "Excel (.xlsx) or .csv"
+msgstr "Excel (.xlsx) ama .csv"
+
+msgid "How are dates written in the file?"
+msgstr "Sidee taariikhuhu ugu qoran yihiin faylka?"
+
+msgid "Where the date is empty, it is the same as the row above"
+msgstr "Meesha taariikhdu ka madhan tahay, waa la mid safka ka sarreeya"
+
+msgid "Work it out from the file"
+msgstr "Faylka ka garo"
+
+msgid "Day first, like 31/12/2025"
+msgstr "Maalinta marka hore, sida 31/12/2025"
+
+msgid "Month first, like 12/31/2025"
+msgstr "Bisha marka hore, sida 12/31/2025"
+
+msgid ""
+"Something went wrong on our side, not in your file. Your dashboard was not updated. Please try again later."
+msgstr ""
+"Khalad ayaa dhinacayaga ka dhacay, ee maaha faylkaaga. Warbixintaada lama cusboonaysiin. Fadlan mar dambe "
+"isku day."
+
+msgid "Reading this file took too long, so we stopped. Try a smaller file, or one sheet at a time."
+msgstr ""
+"Akhrinta faylkan wakhti badan ayay qaadatay, markaa waan joojinnay. Isku day fayl ka yar, ama hal xaashi "
+"markiiba."
+
+# check with a Somali speaker
+msgid ""
+"We could not find a column for: %(detail)s. The file needs a row of headings with a date, a product, a "
+"quantity, and a price or a total. Rename the headings in your file and upload it again."
+msgstr ""
+"Ma helin tiirka: %(detail)s. Faylku wuxuu u baahan yahay saf cinwaanno ah oo leh taariikhda, alaabta, "
+"tirada, iyo qiimaha ama wadarta. Beddel cinwaannada faylkaaga oo mar kale soo geli."
+
+msgid ""
+"Some dates are written day first and others month first. Write them all the same way, or choose how your "
+"dates are written when you upload the file."
+msgstr ""
+"Taariikhaha qaar maalinta ayaa hor marta, qaarna bisha. Dhammaantood si isku mid ah u qor, ama dooro sida ay"
+" u qoran yihiin marka aad faylka soo gelinayso."
+
+msgid "The file has amounts in more than one currency (%(detail)s). Upload one currency at a time."
+msgstr "Faylka waxaa ku jira in ka badan hal nooc oo lacag ah (%(detail)s). Markiiba soo geli hal nooc."
+
+msgid "The amounts in the file are in %(detail)s, but this is not the currency set for your shop."
+msgstr "Lacagaha faylku waa %(detail)s, laakiin taasi maaha nooca lacagta ee dukaankaaga loo dejiyay."
+
+msgid ""
+"The file is too large when opened. Delete empty rows and columns after your sales, or remove sheets you do "
+"not need."
+msgstr ""
+"Faylku aad buu u weyn yahay marka la furo. Tirtir safafka iyo tiirarka madhan ee iibka ka dambeeya, ama ka "
+"saar xaashiyaha aanad u baahnayn."
+
+msgid ""
+"The file could not be opened. It may be damaged or protected with a password. Open it on your computer, save"
+" it again as .xlsx or .csv, and upload it."
+msgstr ""
+"Faylka lama furi karin. Waxaa laga yaabaa inuu xumaaday ama fure sir ah leeyahay. Ku fur kombiyuutarkaaga, "
+"mar kale u kaydi .xlsx ama .csv, kadibna soo geli."
+
+msgid "We found no sales we could use in this file."
+msgstr "Faylkan kama helin iib aan isticmaali karno."
+
+msgid "Upload a sales file"
+msgstr "Soo geli faylka iibka"
+
+msgid "One row for each product sold, with headings for the date, product, quantity, and price or total."
+msgstr ""
+"Hal saf alaab kasta oo la iibiyay, oo leh cinwaannada taariikhda, alaabta, tirada, iyo qiimaha ama wadarta."
+
+msgid "Upload your full sales list each time. The new file replaces the one before."
+msgstr "Mar kasta soo geli liiska iibka oo dhammaystiran. Faylka cusub ayaa beddelaya kii hore."
+
+msgid "Amounts are read as %(currency)s."
+msgstr "Lacagaha waxaa loo akhrinayaa %(currency)s ahaan."
+
+msgid "Upload"
+msgstr "Soo geli"
+
+msgid "Your file is safe with us. Reading it takes about a minute, sometimes longer when others are waiting."
+msgstr ""
+"Faylkaagu waa ammaan. Akhrintiisu waxay qaadataa ilaa hal daqiiqo, mararka qaarna ka badan marka dad kale "
+"sugayaan."
+
+msgid "This page refreshes by itself. You can also close it and come back later."
+msgstr "Boggani isaga ayaa is cusboonaysiinaya. Waad xidhi kartaa oo mar dambe ku soo noqon kartaa."
+
+msgid "Check again"
+msgstr "Mar kale eeg"
+
+msgid "A newer file has replaced this one on your dashboard."
+msgstr "Fayl ka cusub ayaa kan kaga beddelay warbixintaada."
+
+msgid "Your dashboard now shows this file."
+msgstr "Warbixintaadu hadda waxay muujinaysaa faylkan."
+
+msgid "Open the dashboard"
+msgstr "Fur warbixinta"
+
+msgid ""
+"Some rows could not be understood, so your dashboard was not changed. Fix them in your file and upload it "
+"again."
+msgstr ""
+"Safafka qaar lama fahmi karin, markaa warbixintaada waxba lagama beddelin. Ku sax faylkaaga oo mar kale soo "
+"geli."
+
+msgid "Upload the fixed file"
+msgstr "Soo geli faylka la saxay"
+
+msgid "Or use only the good rows. The sales in the other rows will be missing from your dashboard."
+msgstr "Ama isticmaal safafka saxda ah oo keliya. Iibka ku jira safafka kale kama muuqan doono warbixintaada."
+
+msgid "Leave these rows out and continue"
+msgstr "Ka tag safafkan oo sii wad"
+
+msgid "What we read"
+msgstr "Waxa aan akhrinnay"
+
+msgid "Rows in the file"
+msgstr "Safafka faylka ku jira"
+
+msgid "Rows we could use"
+msgstr "Safafka aan isticmaali karnay"
+
+msgid "Orders"
+msgstr "Dalabyo"
+
+msgid "Period"
+msgstr "Muddada"
+
+# check with a Somali speaker
+msgid "Revenue"
+msgstr "Dakhliga"
+
+msgid "Good to know"
+msgstr "Waxa mudan inaad ogaato"
+
+msgid "Rows left out"
+msgstr "Safafka laga tagay"
+
+msgid "Rows to fix"
+msgstr "Safafka u baahan in la saxo"
+
+msgid "Row %(row)s"
+msgstr "Safka %(row)s"
+
+msgid "And %(number)s more row."
+msgid_plural "And %(number)s more rows."
+msgstr[0] "Iyo %(number)s saf oo kale."
+msgstr[1] "Iyo %(number)s saf oo kale."
+
+msgid "Download these rows for Excel"
+msgstr "Soo degso safafkan oo Excel ah"
+
+msgid "This file cannot be continued now. Look at your newest file, or upload it again."
+msgstr "Faylkan hadda lama sii wadi karo. Eeg faylkaaga ugu cusub, ama mar kale soo geli."
+
+msgid "%(count)s files are already waiting. Try again when they are finished."
+msgstr "%(count)s fayl ayaa hore u sugaya. Mar kale isku day marka ay dhammaadaan."
+
+msgid "%(label)s '%(value)s' is not a number"
+msgstr "%(label)s: '%(value)s' maaha tiro"
+
+msgid "date is empty"
+msgstr "taariikhdu waa madhan tahay"
+
+msgid "date '%(value)s' is not a date"
+msgstr "'%(value)s' maaha taariikh sax ah"
+
+msgid "date %(day)s is in the future"
+msgstr "taariikhda %(day)s weli lama gaadhin"
+
+msgid "date %(day)s is before %(year)s"
+msgstr "taariikhda %(day)s waxay ka horraysaa %(year)s"
+
+msgid "time '%(value)s' is not a time"
+msgstr "'%(value)s' maaha saacad sax ah"
+
+msgid "product is empty"
+msgstr "magaca alaabtu waa madhan yahay"
+
+msgid "quantity is empty"
+msgstr "tiradu waa madhan tahay"
+
+msgid "quantity is 0"
+msgstr "tiradu waa 0"
+
+msgid "quantity %(quantity)s is too small"
+msgstr "tirada %(quantity)s aad bay u yar tahay"
+
+msgid "price is negative"
+msgstr "qiimuhu wuu ka yar yahay eber"
+
+msgid "price and total are both empty"
+msgstr "qiimaha iyo wadartuba way madhan yihiin"
+
+msgid "discount is negative"
+msgstr "qiimo-dhimistu way ka yar tahay eber"
+
+msgid "discount %(discount)s is more than the sale (%(sale)s)"
+msgstr "qiimo-dhimista %(discount)s way ka badan tahay iibka (%(sale)s)"
+
+msgid "%(quantity)s x %(price)s does not match the total %(total)s"
+msgstr "%(quantity)s x %(price)s lama mid aha wadarta %(total)s"
+
+# check with a Somali speaker
+msgid "cost is negative or too large"
+msgstr "qiimaha soo iibsigu wuu ka yar yahay eber ama aad buu u badan yahay"
+
+msgid "the amount is too large to be a real sale"
+msgstr "lacagtu aad bay uga badan tahay iib dhab ah"
+
+msgid "looks like a total line, not a sale"
+msgstr "waxay u egtahay sadar wadar ah, ee maaha iib"
+
+# check with a Somali speaker
+msgid "this looks like a refund (negative amount); give the original sale the status 'returned' instead"
+msgstr ""
+"waxay u egtahay lacag-celin (lacag ka yar eber); taa beddelkeeda iibkii hore xaaladdiisa ka dhig 'returned'"
+
+msgid "status '%(status)s' is not known; use completed, cancelled or returned"
+msgstr ""
+"xaaladda '%(status)s' lama yaqaan; isticmaal completed (dhammaystiran), cancelled (la joojiyay) ama returned"
+" (la soo celiyay)"
+
+msgid "Import stopped: %(reason)s"
+msgstr "Soo gelintii way joogsatay: %(reason)s"
+
+msgid "no usable sales were found."
+msgstr "lama helin iib la isticmaali karo."
+
+msgid "Nothing was imported. Fix these rows and try again, or choose to leave them out."
+msgstr "Waxba lama soo gelin. Sax safafkan oo mar kale isku day, ama dooro in laga tago."
+
+msgid "The file %(file)s does not exist."
+msgstr "Faylka %(file)s ma jiro."
+
+msgid "This is an old Excel file (.xls). Open it in Excel and save it as .xlsx or CSV."
+msgstr "Kani waa fayl Excel oo duug ah (.xls). Ku fur Excel, kadibna u kaydi .xlsx ama CSV."
+
+msgid "Files ending in '%(ending)s' are not supported. Save the file as .xlsx or .csv."
+msgstr "Faylasha ku dhammaada '%(ending)s' lama aqbalo. Faylka u kaydi .xlsx ama .csv."
+
+msgid "Excel could not be read (%(error)s). Is it password protected or damaged?"
+msgstr "Faylka Excel lama akhriyi karin (%(error)s). Ma leeyahay furaha sirta ah mise wuu xumaaday?"
+
+msgid "The CSV file could not be read (%(error)s). Is it damaged?"
+msgstr "Faylka CSV lama akhriyi karin (%(error)s). Ma xumaaday?"
+
+msgid "The file is too large: %(reason)s. Delete empty rows and columns, or split it."
+msgstr "Faylku aad buu u weyn yahay: %(reason)s. Tirtir safafka iyo tiirarka madhan, ama kala qaybi."
+
+msgid "it has more than %(rows)s rows"
+msgstr "wuxuu leeyahay in ka badan %(rows)s saf"
+
+msgid "it is too big when unpacked"
+msgstr "aad buu u weyn yahay marka la furo"
+
+msgid "it has too much text"
+msgstr "qoraal aad u badan ayaa ku jira"
+
+msgid "the sheet '%(sheet)s' has %(rows)s rows and %(columns)s columns"
+msgstr "xaashida '%(sheet)s' waxay leedahay %(rows)s saf iyo %(columns)s tiir"
+
+msgid "There is no sheet called '%(sheet)s'."
+msgstr "Ma jirto xaashi la yidhaahdo '%(sheet)s'."
+
+# check with a Somali speaker
+msgid ""
+"Could not find a column for: %(missing)s. The file needs a heading row with a date, product, quantity, and a"
+" price or total. If yours have other names, change the headings in your file."
+msgstr ""
+"Lama helin tiirka: %(missing)s. Faylku wuxuu u baahan yahay saf cinwaanno ah oo leh taariikhda, alaabta, "
+"tirada, iyo qiimaha ama wadarta. Haddii kuwaagu magacyo kale leeyihiin, ka beddel cinwaannada faylkaaga."
+
+msgid "No column is called '%(column)s' (chosen for %(field)s)."
+msgstr "Ma jiro tiir la yidhaahdo '%(column)s' (loo doortay %(field)s)."
+
+msgid ""
+"The dates mix day/month/year (%(day_first)s rows) and month/day/year (%(month_first)s rows), so dates like "
+"03/04/2025 cannot be trusted. Use one style in the file, or choose the date order when you upload it."
+msgstr ""
+"Taariikhuhu way isku dhafan yihiin: maalin/bil/sannad (%(day_first)s saf) iyo bil/maalin/sannad "
+"(%(month_first)s saf), markaa taariikhaha sida 03/04/2025 lama hubi karo. Faylka ku isticmaal hal hab, ama "
+"dooro habka taariikhda marka aad soo gelinayso."
+
+msgid "The file mixes currencies (%(currencies)s). Import one currency at a time."
+msgstr "Faylka waxaa ku jira lacago kala duwan (%(currencies)s). Markiiba soo geli hal nooc oo lacag ah."
+
+msgid "The amounts are in %(found)s but this shop uses %(currency)s."
+msgstr "Lacagaha faylku waa %(found)s, laakiin dukaankani wuxuu isticmaalaa %(currency)s."
+
+msgid "Only the sheet '%(sheet)s' was imported. These also look like sales: %(others)s."
+msgstr ""
+"Xaashida '%(sheet)s' oo keliya ayaa la soo geliyay. Kuwan sidoo kale waxay u egyihiin iib: %(others)s."
+
+msgid ""
+"Every date could be read as day/month or month/day. Day first was used; check one date, and upload the file "
+"again with month first if it is wrong."
+msgstr ""
+"Taariikh kasta waxaa loo akhriyi karaa maalin/bil ama bil/maalin. Waxaa la isticmaalay maalinta oo hor "
+"marta; hubi hal taariikh, haddii ay khalad tahayna mar kale soo geli faylka adigoo dooranaya bisha oo hor "
+"marta."
+
+msgid "%(count)s line(s) repeat another line on the same receipt. They were kept; check they are not copies."
+msgstr "%(count)s sadar ayaa ku soo noqnoqday isla rasiidhka. Waa la hayay; hubi inaanay nuqullo ahayn."
+
+# check with a Somali speaker
+msgid ""
+"%(count)s receipt(s) have lines that disagree on customer, payment, channel or status, for example "
+"'%(receipt)s'. The first value was used for the whole receipt."
+msgstr ""
+"%(count)s rasiidh ayaa leh sadarro isku khilaafsan macmiilka, lacag-bixinta, habka iibka ama xaaladda, "
+"tusaale ahaan '%(receipt)s'. Rasiidhka oo dhan waxaa loo isticmaalay qiimihii ugu horreeyay."
+
+msgid ""
+"%(count)s product(s) have more than one cost. The latest was used for every sale, so past margins are "
+"approximate."
+msgstr ""
+"%(count)s alaab ah ayaa leh in ka badan hal qiime oo lagu soo iibsaday. Iib kasta waxaa loo isticmaalay kii "
+"ugu dambeeyay, markaa faa'iidooyinkii hore waa qiyaas."
+
+msgid "%(count)s of %(products)s products have no cost, so they have no margin."
+msgstr ""
+"%(count)s ka mid ah %(products)s alaab ma laha qiimaha lagu soo iibsaday, markaa faa'iidadooda lama xisaabin"
+" karo."
+
+msgid "There is no receipt number, so every row counts as its own order."
+msgstr "Ma jiro nambar rasiidh, markaa saf kasta waxaa loo tirinayaa dalab gaar ah."
+
+msgid "date"
+msgstr "taariikhda"
+
+msgid "product"
+msgstr "alaabta"
+
+msgid "quantity"
+msgstr "tirada"
+
+msgid "price"
+msgstr "qiimaha"
+
+msgid "total"
+msgstr "wadarta"
+
+msgid "discount"
+msgstr "qiimo-dhimista"
+
+# check with a Somali speaker
+msgid "cost"
+msgstr "qiimaha soo iibsiga"
+
+msgid "price or total"
+msgstr "qiimaha ama wadarta"
+
+#. Django: forms and passwords
+msgid "This field is required."
+msgstr "Meeshan waa in la buuxiyaa."
+
+#. Django: forms and passwords
+msgid "Enter a valid email address."
+msgstr "Geli ciwaan iimayl oo sax ah."
+
+#. Django: forms and passwords
+msgid "Enter a valid value."
+msgstr "Geli qiime sax ah."
+
+# check with a Somali speaker
+#. Django: forms and passwords
+msgid "Enter a whole number."
+msgstr "Geli tiro dhan."
+
+#. Django: forms and passwords
+msgid "Enter a number."
+msgstr "Geli tiro."
+
+#. Django: forms and passwords
+msgid "Enter a valid date."
+msgstr "Geli taariikh sax ah."
+
+#. Django: forms and passwords
+msgid "Null characters are not allowed."
+msgstr "Xarfo aan la aqbalin ayaa ku jira."
+
+#. Django: forms and passwords
+msgid "Ensure this value has at least %(limit_value)d character (it has %(show_value)d)."
+msgid_plural "Ensure this value has at least %(limit_value)d characters (it has %(show_value)d)."
+msgstr[0] "Waa inuu ahaadaa ugu yaraan %(limit_value)d xaraf (hadda waa %(show_value)d)."
+msgstr[1] "Waa inuu ahaadaa ugu yaraan %(limit_value)d xaraf (hadda waa %(show_value)d)."
+
+#. Django: forms and passwords
+msgid "Ensure this value has at most %(limit_value)d character (it has %(show_value)d)."
+msgid_plural "Ensure this value has at most %(limit_value)d characters (it has %(show_value)d)."
+msgstr[0] "Waa inaanu ka badnaan %(limit_value)d xaraf (hadda waa %(show_value)d)."
+msgstr[1] "Waa inaanu ka badnaan %(limit_value)d xaraf (hadda waa %(show_value)d)."
+
+#. Django: forms and passwords
+msgid "Select a valid choice. That choice is not one of the available choices."
+msgstr "Dooro mid sax ah. Waxa aad dooratay kuma jiro liiska."
+
+#. Django: forms and passwords
+msgid "Select a valid choice. %(value)s is not one of the available choices."
+msgstr "Dooro mid sax ah. %(value)s kuma jiro liiska."
+
+#. Django: forms and passwords
+msgid "No file was submitted. Check the encoding type on the form."
+msgstr "Wax fayl ah lama soo dirin."
+
+#. Django: forms and passwords
+msgid "No file was submitted."
+msgstr "Wax fayl ah lama soo dirin."
+
+#. Django: forms and passwords
+msgid "The submitted file is empty."
+msgstr "Faylka la soo diray waa madhan yahay."
+
+#. Django: forms and passwords
+msgid "Ensure this filename has at most %(max)d character (it has %(length)d)."
+msgid_plural "Ensure this filename has at most %(max)d characters (it has %(length)d)."
+msgstr[0] "Magaca faylku waa inaanu ka badnaan %(max)d xaraf (hadda waa %(length)d)."
+msgstr[1] "Magaca faylku waa inaanu ka badnaan %(max)d xaraf (hadda waa %(length)d)."
+
+#. Django: forms and passwords
+msgid "File extension “%(extension)s” is not allowed. Allowed extensions are: %(allowed_extensions)s."
+msgstr "Faylka nooca “%(extension)s” lama aqbalo. Noocyada la aqbalo waa: %(allowed_extensions)s."
+
+# check with a Somali speaker
+#. Django: forms and passwords
+msgid "%(model_name)s with this %(field_label)s already exists."
+msgstr "%(model_name)s leh %(field_label)s-kan hore ayuu u jiray."
+
+# check with a Somali speaker
+#. Django: forms and passwords
+msgid "%(model_name)s with this %(field_labels)s already exists."
+msgstr "%(model_name)s leh %(field_labels)s-kan hore ayuu u jiray."
+
+#. Django: forms and passwords
+msgid "and"
+msgstr "iyo"
+
+#. Django: forms and passwords
+msgid "or"
+msgstr "ama"
+
+#. Django: forms and passwords
+msgid "Yes"
+msgstr "Haa"
+
+#. Django: forms and passwords
+msgid "No"
+msgstr "Maya"
+
+#. Django: forms and passwords
+msgid "Email"
+msgstr "Iimayl"
+
+#. Django: forms and passwords
+msgid "Password"
+msgstr "Furaha sirta ah"
+
+#. Django: forms and passwords
+msgid "Password confirmation"
+msgstr "Ku celi furaha sirta ah"
+
+#. Django: forms and passwords
+msgid "Old password"
+msgstr "Furaha sirta ah ee hore"
+
+#. Django: forms and passwords
+msgid "New password"
+msgstr "Furaha sirta ah ee cusub"
+
+#. Django: forms and passwords
+msgid "New password confirmation"
+msgstr "Ku celi furaha sirta ah ee cusub"
+
+#. Django: forms and passwords
+msgid "Enter the same password as before, for verification."
+msgstr "Geli isla furihii sirta ahaa, si loo xaqiijiyo."
+
+#. Django: forms and passwords
+msgid "Please enter a correct %(username)s and password. Note that both fields may be case-sensitive."
+msgstr ""
+"Fadlan geli %(username)s iyo furaha sirta ah oo sax ah. Ogow in xarfaha waaweyn iyo kuwa yaryar ay kala "
+"duwan yihiin."
+
+#. Django: forms and passwords
+msgid "This account is inactive."
+msgstr "Akoonkani ma shaqaynayo."
+
+#. Django: forms and passwords
+msgid "Your old password was entered incorrectly. Please enter it again."
+msgstr "Furaha sirta ah ee hore waa khalad. Fadlan mar kale geli."
+
+#. Django: forms and passwords
+msgid "The two password fields didn’t match."
+msgstr "Labada fure ee sirta ahi isma laha."
+
+#. Django: forms and passwords
+msgid "The password is too similar to the %(verbose_name)s."
+msgstr "Furaha sirta ah wuxuu aad ugu eg yahay %(verbose_name)s."
+
+#. Django: forms and passwords
+msgid "Your password can’t be too similar to your other personal information."
+msgstr "Furahaaga sirta ah waa inaanu aad ugu ekaan xogtaada kale ee shakhsiga ah."
+
+#. Django: forms and passwords
+msgid "This password is too common."
+msgstr "Furahan sirta ah dad badan ayaa isticmaala."
+
+#. Django: forms and passwords
+msgid "Your password can’t be a commonly used password."
+msgstr "Furahaaga sirta ah waa inaanu noqon mid dad badan isticmaalaan."
+
+#. Django: forms and passwords
+msgid "This password is entirely numeric."
+msgstr "Furahan sirta ah waa tirooyin keliya."
+
+#. Django: forms and passwords
+msgid "Your password can’t be entirely numeric."
+msgstr "Furahaaga sirta ah waa inaanu noqon tirooyin keliya."
+
+#. Django: forms and passwords
+msgid "This password is too short. It must contain at least %d character."
+msgid_plural "This password is too short. It must contain at least %d characters."
+msgstr[0] "Furahan sirta ah aad buu u gaaban yahay. Waa inuu ahaadaa ugu yaraan %d xaraf."
+msgstr[1] "Furahan sirta ah aad buu u gaaban yahay. Waa inuu ahaadaa ugu yaraan %d xaraf."
+
+#. Django: forms and passwords
+msgid "Your password must contain at least %(min_length)d character."
+msgid_plural "Your password must contain at least %(min_length)d characters."
+msgstr[0] "Furahaaga sirta ah waa inuu ahaadaa ugu yaraan %(min_length)d xaraf."
+msgstr[1] "Furahaaga sirta ah waa inuu ahaadaa ugu yaraan %(min_length)d xaraf."
+
+#. Django: forms and passwords
+msgid "Password reset"
+msgstr "Beddelidda furaha sirta ah"
+
+#. Django: forms and passwords
+msgid "Password reset sent"
+msgstr "Fariinta beddelidda furaha sirta ah waa la diray"
+
+#. Django: forms and passwords
+msgid "Enter new password"
+msgstr "Geli furaha sirta ah ee cusub"
+
+#. Django: forms and passwords
+msgid "Password reset complete"
+msgstr "Furaha sirta ah waa la beddelay"
+
+#. Django: forms and passwords
+msgid "Password change"
+msgstr "Beddel furaha sirta ah"
+
+#. Django: forms and passwords
+msgid "Password change successful"
+msgstr "Furaha sirta ah waa la beddelay"
+
+#. Django: forms and passwords
+msgid "Password reset unsuccessful"
+msgstr "Furaha sirta ah lama beddelin"
+
+#. Django: forms and passwords
+msgid "Logged out"
+msgstr "Waad ka baxday"
+
+#. Django: dates and sizes
+msgid "January"
+msgstr "Janaayo"
+
+#. Django: dates and sizes
+msgid "February"
+msgstr "Febraayo"
+
+#. Django: dates and sizes
+msgid "March"
+msgstr "Maarso"
+
+#. Django: dates and sizes
+msgid "April"
+msgstr "Abriil"
+
+#. Django: dates and sizes
+msgid "May"
+msgstr "Maajo"
+
+#. Django: dates and sizes
+msgid "June"
+msgstr "Juun"
+
+#. Django: dates and sizes
+msgid "July"
+msgstr "Luulyo"
+
+#. Django: dates and sizes
+msgid "August"
+msgstr "Agoosto"
+
+#. Django: dates and sizes
+msgid "September"
+msgstr "Sebtembar"
+
+#. Django: dates and sizes
+msgid "October"
+msgstr "Oktoobar"
+
+#. Django: dates and sizes
+msgid "November"
+msgstr "Nofembar"
+
+#. Django: dates and sizes
+msgid "December"
+msgstr "Diseembar"
+
+#. Django: dates and sizes
+msgctxt "abbrev. month"
+msgid "Jan."
+msgstr "Jan"
+
+#. Django: dates and sizes
+msgctxt "abbrev. month"
+msgid "Feb."
+msgstr "Feb"
+
+#. Django: dates and sizes
+msgctxt "abbrev. month"
+msgid "March"
+msgstr "Mar"
+
+#. Django: dates and sizes
+msgctxt "abbrev. month"
+msgid "April"
+msgstr "Abr"
+
+#. Django: dates and sizes
+msgctxt "abbrev. month"
+msgid "May"
+msgstr "Maj"
+
+#. Django: dates and sizes
+msgctxt "abbrev. month"
+msgid "June"
+msgstr "Jun"
+
+#. Django: dates and sizes
+msgctxt "abbrev. month"
+msgid "July"
+msgstr "Lul"
+
+#. Django: dates and sizes
+msgctxt "abbrev. month"
+msgid "Aug."
+msgstr "Ago"
+
+#. Django: dates and sizes
+msgctxt "abbrev. month"
+msgid "Sept."
+msgstr "Seb"
+
+#. Django: dates and sizes
+msgctxt "abbrev. month"
+msgid "Oct."
+msgstr "Okt"
+
+#. Django: dates and sizes
+msgctxt "abbrev. month"
+msgid "Nov."
+msgstr "Nof"
+
+#. Django: dates and sizes
+msgctxt "abbrev. month"
+msgid "Dec."
+msgstr "Dis"
+
+#. Django: dates and sizes
+msgctxt "alt. month"
+msgid "January"
+msgstr "Janaayo"
+
+#. Django: dates and sizes
+msgctxt "alt. month"
+msgid "February"
+msgstr "Febraayo"
+
+#. Django: dates and sizes
+msgctxt "alt. month"
+msgid "March"
+msgstr "Maarso"
+
+#. Django: dates and sizes
+msgctxt "alt. month"
+msgid "April"
+msgstr "Abriil"
+
+#. Django: dates and sizes
+msgctxt "alt. month"
+msgid "May"
+msgstr "Maajo"
+
+#. Django: dates and sizes
+msgctxt "alt. month"
+msgid "June"
+msgstr "Juun"
+
+#. Django: dates and sizes
+msgctxt "alt. month"
+msgid "July"
+msgstr "Luulyo"
+
+#. Django: dates and sizes
+msgctxt "alt. month"
+msgid "August"
+msgstr "Agoosto"
+
+#. Django: dates and sizes
+msgctxt "alt. month"
+msgid "September"
+msgstr "Sebtembar"
+
+#. Django: dates and sizes
+msgctxt "alt. month"
+msgid "October"
+msgstr "Oktoobar"
+
+#. Django: dates and sizes
+msgctxt "alt. month"
+msgid "November"
+msgstr "Nofembar"
+
+#. Django: dates and sizes
+msgctxt "alt. month"
+msgid "December"
+msgstr "Diseembar"
+
+#. Django: dates and sizes
+msgid "Monday"
+msgstr "Isniin"
+
+#. Django: dates and sizes
+msgid "Tuesday"
+msgstr "Talaado"
+
+#. Django: dates and sizes
+msgid "Wednesday"
+msgstr "Arbaco"
+
+#. Django: dates and sizes
+msgid "Thursday"
+msgstr "Khamiis"
+
+#. Django: dates and sizes
+msgid "Friday"
+msgstr "Jimce"
+
+#. Django: dates and sizes
+msgid "Saturday"
+msgstr "Sabti"
+
+#. Django: dates and sizes
+msgid "Sunday"
+msgstr "Axad"
+
+# check with a Somali speaker
+#. Django: dates and sizes
+msgid "a.m."
+msgstr "subaxnimo"
+
+# check with a Somali speaker
+#. Django: dates and sizes
+msgid "p.m."
+msgstr "galabnimo"
+
+# check with a Somali speaker
+#. Django: dates and sizes
+msgid "AM"
+msgstr "subaxnimo"
+
+# check with a Somali speaker
+#. Django: dates and sizes
+msgid "PM"
+msgstr "galabnimo"
+
+#. Django: dates and sizes
+msgid "midnight"
+msgstr "saqda dhexe"
+
+# check with a Somali speaker
+#. Django: dates and sizes
+msgid "noon"
+msgstr "duhurkii"
+
+#. Django: dates and sizes
+msgid "%(num)d year"
+msgid_plural "%(num)d years"
+msgstr[0] "%(num)d sannad"
+msgstr[1] "%(num)d sannadood"
+
+#. Django: dates and sizes
+msgid "%(num)d month"
+msgid_plural "%(num)d months"
+msgstr[0] "%(num)d bil"
+msgstr[1] "%(num)d bilood"
+
+#. Django: dates and sizes
+msgid "%(num)d week"
+msgid_plural "%(num)d weeks"
+msgstr[0] "%(num)d toddobaad"
+msgstr[1] "%(num)d toddobaad"
+
+#. Django: dates and sizes
+msgid "%(num)d day"
+msgid_plural "%(num)d days"
+msgstr[0] "%(num)d maalin"
+msgstr[1] "%(num)d maalmood"
+
+#. Django: dates and sizes
+msgid "%(num)d hour"
+msgid_plural "%(num)d hours"
+msgstr[0] "%(num)d saacad"
+msgstr[1] "%(num)d saacadood"
+
+#. Django: dates and sizes
+msgid "%(num)d minute"
+msgid_plural "%(num)d minutes"
+msgstr[0] "%(num)d daqiiqo"
+msgstr[1] "%(num)d daqiiqo"
+
+#. Django: dates and sizes
+msgid "%(size)d byte"
+msgid_plural "%(size)d bytes"
+msgstr[0] "%(size)d byte"
+msgstr[1] "%(size)d byte"
+
+#. check with a Somali speaker
+msgid "That is too much to send to this page. Go back and try again."
+msgstr "Waxaad boggan u soo dirtay wax ka badan inta uu qaadi karo. Dib u noqo oo mar kale isku day."
+
+#. check with a Somali speaker
+#, python-format
+msgid "You already have %(count)s shops, and that is the most one person can have."
+msgstr "Waxaad hore u leedahay %(count)s dukaan, waana inta ugu badan ee hal qof yeelan karo."
+
+#. check with a Somali speaker
+msgid "This file contains instructions that Excel never writes. Open it in Excel, save it again as .xlsx and use the new file."
+msgstr "Faylkan waxaa ku jira amarro uusan Excel waligiis qorin. Ku fur Excel, mar kale u kaydi .xlsx, kadibna isticmaal faylka cusub."

@@ -1,0 +1,287 @@
+/* Shop web app. The colour tokens match dashboard/styles.css. */
+
+:root {
+  color-scheme: light;
+  --bg: #f4f6f6;
+  --surface: #ffffff;
+  --surface-2: #eef2f1;
+  --ink: #0f1a1a;
+  --ink-2: #435150;
+  --muted: #5f6b6a;
+  --border: rgba(15, 26, 26, 0.10);
+  --grid: #e3e8e7;
+  --axis: #c4cccb;
+  --accent: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(15, 118, 110, 0.10);
+  --accent-wash: rgba(15, 118, 110, 0.06);
+  --prior: #8f9b9a;
+  --good: #0a6b36;
+  --bad: #b42318;
+  --unknown: #a3adac;
+  --focus: #0f766e;
+  /* Categorical slots for payment methods (validated CVD-safe order, light steps). */
+  --pay-1: #2a78d6;
+  --pay-2: #eb6834;
+  --pay-3: #1baf7a;
+  --pay-4: #eda100;
+  --on-fill: #ffffff;
+  --on-fill-yellow: #0b0b0b;
+  --shadow: 0 1px 2px rgba(15, 26, 26, 0.04), 0 12px 32px -20px rgba(15, 60, 55, 0.22);
+  --radius: 18px;
+  /* The hero keeps one deep teal surface in both themes. */
+  --hero: #07332f;
+  --hero-ink: #f1fbf9;
+  --hero-ink-2: #a9cfc9;
+  --hero-line: #2dd4bf;
+  --hero-prior: #4d857e;
+  --hero-good: #86efac;
+  --hero-bad: #fca5a5;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --font: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0a1111;
+    --surface: #111a1a;
+    --surface-2: #172222;
+    --ink: #e7eeed;
+    --ink-2: #b4c1c0;
+    --muted: #8d9b9a;
+    --border: rgba(255, 255, 255, 0.09);
+    --grid: #1f2b2b;
+    --axis: #344443;
+    --accent: #2dd4bf;
+    --accent-ink: #032b27;
+    --accent-soft: rgba(45, 212, 191, 0.14);
+    --accent-wash: rgba(45, 212, 191, 0.07);
+    --prior: #6b7a79;
+    --good: #4ade80;
+    --bad: #f87171;
+    --unknown: #56625f;
+    --focus: #2dd4bf;
+    --pay-1: #3987e5;
+    --pay-2: #d95926;
+    --pay-3: #199e70;
+    --pay-4: #c98500;
+    --shadow: none;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a1111;
+  --surface: #111a1a;
+  --surface-2: #172222;
+  --ink: #e7eeed;
+  --ink-2: #b4c1c0;
+  --muted: #8d9b9a;
+  --border: rgba(255, 255, 255, 0.09);
+  --grid: #1f2b2b;
+  --axis: #344443;
+  --accent: #2dd4bf;
+  --accent-ink: #032b27;
+  --accent-soft: rgba(45, 212, 191, 0.14);
+  --accent-wash: rgba(45, 212, 191, 0.07);
+  --prior: #6b7a79;
+  --good: #4ade80;
+  --bad: #f87171;
+  --unknown: #56625f;
+  --focus: #2dd4bf;
+  --pay-1: #3987e5;
+  --pay-2: #d95926;
+  --pay-3: #199e70;
+  --pay-4: #c98500;
+  --shadow: none;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.55 var(--font); overflow-wrap: break-word; }
+[hidden] { display: none !important; }
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+h1, h2, h3 { line-height: 1.2; letter-spacing: -0.02em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.6rem, 1.35rem + 1.2vw, 2.1rem); margin-bottom: 20px; }
+h2 { font-size: 1.25rem; margin: 32px 0 14px; }
+h3 { font-size: 1rem; letter-spacing: -0.01em; }
+.muted { color: var(--muted); font-size: 0.92rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------------------------------------------------------------- layout */
+.wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
+main.wrap { padding-block: 24px 56px; }
+@media (min-width: 720px) { .wrap { padding: 0 28px; } main.wrap { padding-block: 40px 80px; } }
+.skip-link { position: absolute; left: 16px; top: -60px; z-index: 10; padding: 10px 14px; background: var(--accent); color: var(--accent-ink); border-radius: 10px; }
+.skip-link:focus { top: 10px; }
+.card { display: block; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px; margin: 0 0 16px; overflow-wrap: anywhere; }
+@media (min-width: 720px) { .card { padding: 26px 28px; } }
+.card > :first-child { margin-top: 0; }
+.card > :last-child { margin-bottom: 0; }
+.narrow { max-width: 440px; margin-inline: auto; }
+/* A card that is itself a link, such as one shop in the list. */
+a.card { position: relative; min-height: 64px; padding-right: 48px; color: var(--ink); text-decoration: none; transition: border-color 0.2s, transform 0.3s var(--ease); }
+a.card::after { content: ""; position: absolute; top: calc(50% - 5px); right: 24px; width: 9px; height: 9px; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); transition: translate 0.3s var(--ease); }
+a.card:hover { border-color: var(--accent); }
+a.card:hover::after { translate: 4px 0; }
+a.card:active { transform: scale(0.99); }
+
+/* ---------------------------------------------------------------- top bar */
+.topbar { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(14px) saturate(1.4); -webkit-backdrop-filter: blur(14px) saturate(1.4); }
+.topbar-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 64px; padding-block: 8px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-right: auto; color: var(--ink); font-weight: 700; letter-spacing: -0.01em; text-decoration: none; }
+.brand-mark { width: 36px; height: 36px; padding: 8px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); }
+.language { display: flex; padding: 3px; border-radius: 13px; background: var(--surface-2); border: 1px solid var(--border); }
+.language button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--ink-2); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: color 0.2s, background-color 0.2s; }
+.language button:hover { color: var(--ink); }
+.language [aria-current] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--border), 0 2px 6px rgba(15, 26, 26, 0.08); }
+/* On a phone only the other language is offered; the page itself shows the current one. */
+@media (max-width: 520px) {
+  .language { padding: 0; background: none; }
+  .language [aria-current] { display: none; }
+}
+
+/* The list of shops has the same link, so a phone's narrow bar can do without it. */
+@media (max-width: 720px) { .wide-only { display: none !important; } }
+
+/* ---------------------------------------------------------------- buttons */
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 22px; border: 1px solid transparent; border-radius: 14px;
+  background: var(--accent); color: var(--accent-ink); font: inherit; font-weight: 650; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, filter 0.2s, transform 0.2s var(--ease); }
+.button:hover { filter: brightness(1.08); }
+.button:active { transform: scale(0.98); }
+.button:disabled, .button[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; transform: none; filter: none; }
+.button.secondary { background: var(--surface); border-color: var(--axis); color: var(--ink); }
+.button.secondary:hover { background: var(--surface-2); filter: none; }
+.button.danger { background: transparent; border-color: currentColor; color: var(--bad); }
+.button.danger:hover { background: color-mix(in srgb, var(--bad) 10%, transparent); filter: none; }
+.link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link.danger { color: var(--bad); }
+.topbar .link { color: var(--ink-2); font-size: 0.875rem; text-decoration: none; }
+.topbar .link:hover { color: var(--ink); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 20px; }
+.actions form { display: contents; }
+.card > .button { margin: 4px 6px 4px 0; }
+/* A link that is a line of its own is easy to tap. */
+p > a:only-child:not(.button) { display: inline-flex; align-items: center; min-height: 44px; }
+main p:has(> a:only-child:not(.button)) { margin-block: 4px; }
+@media (max-width: 420px) { .actions .button { flex: 1 1 100%; } }
+
+/* ---------------------------------------------------------------- forms */
+/* Written for what Django's form.as_div puts out, so a plain {{ form.as_div }} needs no classes. */
+form > div, form > fieldset, form > .button { margin-top: 20px; }
+form > div:first-of-type { margin-top: 0; }
+form + form { margin-top: 12px; }
+form + form > .button { margin-top: 0; }
+label, legend { display: block; margin: 0 0 6px; font-weight: 600; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+/* 16px text: anything smaller makes a phone zoom in when the field is tapped. */
+input:not([type=hidden], [type=checkbox], [type=radio]), select, textarea { display: block; width: 100%; min-width: 0; min-height: 48px; padding: 10px 14px; font: inherit; font-size: 1rem; color: var(--ink);
+  background: var(--surface); border: 1px solid var(--muted); border-radius: 12px; transition: border-color 0.2s, box-shadow 0.2s; }
+textarea { min-height: 120px; resize: vertical; }
+:is(input, select, textarea):focus-visible { border-color: var(--focus); outline: 3px solid var(--accent-soft); outline-offset: 0; box-shadow: 0 0 0 1px var(--focus); border-radius: 12px; }
+:is(input, select, textarea)[aria-invalid="true"] { border-color: var(--bad); }
+input[type=file] { height: auto; padding: 18px 14px; border-style: dashed; background: var(--accent-wash); cursor: pointer; }
+input::file-selector-button { min-height: 44px; margin: 0 12px 0 0; padding: 0 16px; border: 1px solid var(--axis); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.helptext { margin: -2px 0 8px; color: var(--muted); font-size: 0.9rem; }
+.helptext ul { margin: 0; padding-left: 20px; }
+.errorlist { margin: 0 0 8px; padding: 0; list-style: none; color: var(--bad); font-size: 0.92rem; font-weight: 600; }
+.errorlist.nonfield { margin-bottom: 20px; padding: 12px 16px; border-radius: 12px; background: color-mix(in srgb, var(--bad) 9%, transparent); }
+
+input:is([type=checkbox], [type=radio]) { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--accent); }
+/* One row to tap: the box, its label, and any help below. .check does the same for hand-written rows. */
+.check, form div:has(> input[type=checkbox]) { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+.check label, div:has(> input[type=checkbox]) > label { flex: 1; min-height: 44px; margin: 0; padding: 10px 0; font-weight: 500; cursor: pointer; }
+.check input, div:has(> input[type=checkbox]) > input { order: -1; }
+:is(.check, div:has(> input[type=checkbox])) > :is(.helptext, .errorlist) { flex: 1 0 100%; padding-left: 36px; margin: 0; }
+/* Django puts the input of a radio or checkbox list inside its label. */
+label:has(> input:is([type=checkbox], [type=radio])) { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 0; padding: 8px 0; font-weight: 500; cursor: pointer; }
+
+/* ---------------------------------------------------------------- messages */
+.notice { margin: 0 0 16px; padding: 14px 18px; border-radius: 14px; background: var(--accent-soft); }
+.notice.success { background: color-mix(in srgb, var(--good) 12%, transparent); }
+.notice.warning { background: color-mix(in srgb, var(--pay-4) 16%, transparent); }
+.notice.error { background: color-mix(in srgb, var(--bad) 11%, transparent); color: var(--bad); font-weight: 600; }
+.empty { max-width: 480px; margin: 0 auto; padding: 48px 20px; text-align: center; color: var(--ink-2); }
+.empty :is(h1, h2) { margin: 0 0 8px; color: var(--ink); }
+.empty .button { margin-top: 12px; }
+
+.badge { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); font-size: 0.85rem; font-weight: 600; line-height: 1.4; }
+.badge::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.badge.working { background: var(--accent-soft); color: var(--accent); }
+.badge.problem { background: color-mix(in srgb, var(--bad) 11%, transparent); color: var(--bad); }
+.badge.done { background: color-mix(in srgb, var(--good) 12%, transparent); color: var(--good); }
+
+/* ---------------------------------------------------------------- tables */
+.table-scroll { overflow-x: auto; max-width: 100%; }
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; }
+caption { text-align: left; color: var(--muted); font-size: 0.9rem; padding-bottom: 8px; }
+th, td { padding: 12px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--grid); }
+:is(th, td):first-child { padding-left: 0; }
+:is(th, td):last-child { padding-right: 0; }
+thead th { color: var(--muted); font-size: 0.85rem; font-weight: 600; border-bottom-color: var(--axis); white-space: nowrap; }
+tbody tr:last-child > * { border-bottom: 0; }
+td { overflow-wrap: anywhere; }
+.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-wrap: break-word; margin: 0; }
+dt, dd { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--grid); }
+dt { color: var(--muted); }
+dl + h3 { margin-top: 24px; }
+dd { padding-left: 16px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.card ul:not([class]) { margin: 12px 0; padding: 0; list-style: none; }
+.card ul:not([class]) li { padding: 10px 0; border-bottom: 1px solid var(--grid); }
+
+/* On a phone each row of table.stack becomes a block; data-label="..." on a cell repeats its heading. */
+@media (max-width: 560px) {
+  .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stack, .stack tbody, .stack tr, .stack :is(th, td) { display: block; }
+  .stack tr { padding: 14px 0; border-bottom: 1px solid var(--grid); }
+  .stack tr:first-child { padding-top: 0; }
+  .stack tr:last-child { padding-bottom: 0; border-bottom: 0; }
+  .stack tbody :is(th, td) { padding: 3px 0; border: 0; text-align: left; }
+  .stack [data-label]::before { content: attr(data-label); display: block; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+}
+
+/* ---------------------------------------------------------------- home page */
+.hero { display: grid; gap: 28px; align-items: center; padding: 32px 22px; border-radius: 24px; background: var(--hero); color: var(--hero-ink); overflow: hidden; }
+.hero > * { min-width: 0; }
+.hero h1 { margin: 0; font-size: clamp(2rem, 1.4rem + 3vw, 3.2rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.035em; overflow-wrap: break-word; }
+.hero p { margin: 16px 0 0; max-width: 46ch; color: var(--hero-ink-2); font-size: 1.05rem; }
+.hero .actions { margin-top: 26px; }
+.hero .button { background: var(--hero-line); color: var(--hero); }
+.hero .button.secondary { background: transparent; border-color: var(--hero-prior); color: var(--hero-ink); }
+.hero .button.secondary:hover { background: rgba(255, 255, 255, 0.08); }
+.hero :focus-visible { outline-color: var(--hero-line); }
+.hero-art { display: block; width: 100%; height: auto; }
+.art-area { fill: var(--hero-line); opacity: 0.14; }
+.art-line { stroke: var(--hero-line); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.art-base { stroke: var(--hero-prior); }
+.art-dot { fill: var(--hero-line); stroke: var(--hero); stroke-width: 2; }
+@media (min-width: 720px) { .hero { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 40px; padding: 56px 44px; } }
+
+.steps { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; counter-reset: step; overflow: hidden; background: var(--grid); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.steps li { counter-increment: step; padding: 20px; background: var(--surface); }
+.steps li::before { content: counter(step); display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 12px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.steps p { margin: 6px 0 0; color: var(--ink-2); }
+@media (min-width: 720px) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } .steps li { padding: 24px; } }
+
+/* ---------------------------------------------------------------- motion */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes appear { from { opacity: 0; } }
+  @keyframes breathe { 50% { opacity: 0.3; } }
+  main > * { animation: rise 0.5s var(--ease) backwards; }
+  main > :nth-child(2) { animation-delay: 0.05s; }
+  main > :nth-child(n + 3) { animation-delay: 0.1s; }
+  .art-line { stroke-dasharray: 1; animation: draw 1.4s var(--ease) 0.2s backwards; }
+  .art-area, .art-dot { animation: appear 0.8s ease-out 1s backwards; }
+  .badge.working::before { animation: breathe 1.6s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}

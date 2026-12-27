@@ -391,12 +391,73 @@ jobs:
           test -z "$(git status --porcelain)"
 
   # ---------------------------------------------------------------------------
+  # Shop web app: accounts, private dashboards, uploads
+  # ---------------------------------------------------------------------------
+  web:
+    name: Web app - privacy tests and uploads to dashboards
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: retail
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "**/requirements.txt"
+
+      - name: Install dependencies
+        run: pip install -r web/requirements.txt
+
+      - name: Databases for accounts and for the last-owner race test
+        run: |
+          psql -d postgres -c "create database dukaan_web"
+          psql -d postgres -c "create database dukaan_race"
+
+      - name: Tests
+        working-directory: web
+        env:
+          DUKAAN_RACE_DATABASE: dukaan_race
+        run: pytest -q -n auto
+
+      - name: Models match their migrations
+        working-directory: web
+        env:
+          DUKAAN_DEBUG: "1"
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Uploads reach the right shop's dashboard, with two workers
+        working-directory: web
+        env:
+          DUKAAN_DEBUG: "1"
+          DUKAAN_WEB_DATABASE: dukaan_web
+        run: python tests/check_upload_end_to_end.py
+
+      - name: No shop data is visible to git
+        run: test -z "$(git status --porcelain)"
+
+  # ---------------------------------------------------------------------------
   # Publish the dashboard and dbt docs to GitHub Pages, only from main and only
   # when every other job is green
   # ---------------------------------------------------------------------------
   deploy-pages:
     name: Publish dashboard to GitHub Pages
-    needs: [pipeline, daily-batches, dag-integrity, shop-import]
+    needs: [pipeline, daily-batches, dag-integrity, shop-import, web]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
