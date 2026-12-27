@@ -142,7 +142,8 @@ def importer_messages() -> set[str]:
         elif isinstance(node, ast.Constant):
             yield node.value
         elif isinstance(node, ast.JoinedStr):
-            yield "".join(part.value if isinstance(part, ast.Constant) else VALUE for part in node.values)
+            yield "".join(part.value if isinstance(part, ast.Constant) else
+                          "quantity" if getattr(part.value, "id", "") == "label" else VALUE for part in node.values)
         else:
             raise AssertionError(f"import_shop.py line {node.lineno}: this message is built in a way the test cannot read")
 
