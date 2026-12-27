@@ -23,9 +23,6 @@ models:
         description: Store format.
         data_tests:
           - not_null
-          - accepted_values:
-              arguments:
-                values: ["Supermarket", "Mini-mart", "Wholesale"]
       - name: opened_date
         description: Date the store opened.
 
@@ -51,15 +48,11 @@ models:
         description: Top-level product category.
         data_tests:
           - not_null
-          - accepted_values:
-              arguments:
-                values: ["Groceries", "Beverages", "Household", "Personal Care", "Electronics", "Fresh Produce"]
       - name: subcategory
         description: Subcategory within the category.
       - name: unit_cost
-        description: Current cost price in USD.
+        description: Current cost price in USD; null when the shop does not know it.
         data_tests:
-          - not_null
           - non_negative
       - name: unit_price
         description: Current list price in USD.
@@ -137,16 +130,10 @@ models:
         description: Sales channel.
         data_tests:
           - not_null
-          - accepted_values:
-              arguments:
-                values: ["in_store", "mobile_app", "phone"]
       - name: payment_method
         description: How the order was paid.
         data_tests:
           - not_null
-          - accepted_values:
-              arguments:
-                values: ["cash", "zaad", "edahab", "card"]
       - name: order_status
         description: Status of the winning order version (source column `status`).
         data_tests:
@@ -223,9 +210,8 @@ models:
         data_tests:
           - not_null
       - name: unit_cost
-        description: Cost price on that day, USD.
+        description: Cost price on that day, USD; null when the shop does not know it.
         data_tests:
-          - not_null
           - non_negative
       - name: unit_price
         description: List price on that day, USD.

@@ -29,16 +29,25 @@
 
   // ------------------------------------------------------------------ formatting
   const nf = (opts) => new Intl.NumberFormat("en-US", opts);
+  /** Money in the shop's currency; a code Intl doesn't know (SLSH) is written after the number. */
+  function moneyFormat(currency, opts) {
+    if (/^[A-Z]{3}$/.test(currency)) return nf({ style: "currency", currency, ...opts });
+    const number = nf(opts);
+    return { format: (v) => `${number.format(v)} ${currency}` };
+  }
+  function setCurrency(currency) {
+    F.usd = moneyFormat(currency, { maximumFractionDigits: 0 });
+    F.usd2 = moneyFormat(currency, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    F.usdCompact = moneyFormat(currency, { notation: "compact", maximumFractionDigits: 1 });
+  }
   const F = {
-    usd: nf({ style: "currency", currency: "USD", maximumFractionDigits: 0 }),
-    usd2: nf({ style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 }),
-    usdCompact: nf({ style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }),
     int: nf({ maximumFractionDigits: 0 }),
     pct: nf({ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }),
     pct0: nf({ style: "percent", maximumFractionDigits: 0 }),
     signedPct: nf({ style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" }),
     signed1: nf({ minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: "exceptZero" }),
   };
+  setCurrency("USD");
   const dash = "–";
   const fmt = (formatter, value) => (value === null || value === undefined || Number.isNaN(value) ? dash : formatter.format(value));
   const usd = (v) => fmt(F.usd, v);
@@ -48,8 +57,9 @@
   const pct = (v) => fmt(F.pct, v);
   const signedPct = (v) => fmt(F.signedPct, v);
   const pts = (v) => (v === null || v === undefined ? dash : `${F.signed1.format(v * 100)} pts`);
-  const channelName = (c) => CHANNEL_NAMES[c] || c;
-  const paymentName = (p) => PAYMENT_NAMES[p] || p;
+  const pretty = (id) => String(id).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+  const channelName = (c) => CHANNEL_NAMES[c] || pretty(c);
+  const paymentName = (p) => PAYMENT_NAMES[p] || pretty(p);
 
   const monthFmt = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
   const monthLabel = (ym) => monthFmt.format(new Date(`${ym}-01T00:00:00Z`));
@@ -252,7 +262,9 @@
     const meta = state.data.meta || {};
     const line = $("build-line");
     const parts = [];
-    if (meta.source === "sample") {
+    if (meta.demo === false) {
+      parts.push(h("span", { class: "badge", text: "Private report" }));
+    } else if (meta.source === "sample") {
       parts.push(h("span", { class: "badge", text: "Sample data" }));
       parts.push(h("span", { text: "Computed locally from the synthetic CSVs; CI replaces it on the next push to main." }));
     } else {
@@ -274,6 +286,20 @@
       parts.push(h("a", { href: meta.run_url, text: "CI run" }));
     }
     line.replaceChildren(...parts);
+  }
+
+  /** The page is written for the public demo; a real shop gets its own name and wording. */
+  function renderIdentity() {
+    const meta = state.data.meta || {};
+    if (meta.currency) setCurrency(meta.currency);
+    if (meta.demo !== false) return;
+    const day = (iso) => new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+    document.title = `${meta.business} · Sales Dashboard`;
+    $("quality").closest("section").hidden = true; // about the demo's raw extract; a shop gets an import report
+    $("brand-name").textContent = meta.business;
+    $("page-heading").textContent = `${meta.business} sales dashboard`;
+    $("subtitle").textContent = `Sales from ${day(meta.period_start)} to ${day(meta.period_end)}.`;
+    $("footer").replaceChildren(h("p", { style: "margin:0", text: `Private sales report for ${meta.business}. Share it only with people who should see these figures.` }));
   }
 
   // ------------------------------------------------------------------ filters
@@ -324,8 +350,19 @@
     }));
   }
 
+  /** The year before the selected one, if both are full years and so fair to compare. */
+  function comparableYear() {
+    if (state.year === ALL) return null;
+    const { complete_years: complete, periods } = state.data.summary;
+    const previous = Number(state.year) - 1;
+    if (!periods[String(previous)]) return null;
+    return !complete || (complete.includes(previous) && complete.includes(previous + 1)) ? String(previous) : null;
+  }
+
   function periodLabel() {
-    return state.year === ALL ? "2024–2025" : state.year;
+    if (state.year !== ALL) return state.year;
+    const years = state.data.summary.years || [];
+    return years.length > 1 ? `${years[0]}–${years[years.length - 1]}` : String(years[0] || "all time");
   }
 
   // ------------------------------------------------------------------ KPIs
@@ -359,7 +396,7 @@
     const summary = state.data.summary;
     const k = summary.periods[state.year];
     if (!k) return;
-    const prevYear = state.year === ALL ? null : String(Number(state.year) - 1);
+    const prevYear = comparableYear();
     const p = prevYear ? summary.periods[prevYear] : null;
     const d = (key, opts) => (p ? delta(k[key], p[key], opts) : null);
     const cards = [
@@ -383,6 +420,10 @@
         foot: `Orders\u00a0${signedPct(yoy.orders_growth)} · AOV\u00a0${signedPct(yoy.aov_growth)}`,
       });
     }
+    if (!yoy) {
+      cards.push({ id: "profit", label: "Gross profit", num: k.gross_margin, format: usdCompact, change: d("gross_margin"),
+        foot: "on products with a known cost" });
+    }
     const [hero, ...rest] = cards.map((c) => kpiCard({ ...c, compareYear: prevYear }));
     $("hero-kpi").replaceChildren(hero);
     $("kpis").replaceChildren(...rest);
@@ -394,6 +435,7 @@
     const box = $("hero-chart");
     const months = state.data.monthly.months || [];
     const w = box.clientWidth, hgt = box.clientHeight;
+    box.hidden = months.length < 2;
     if (months.length < 2 || !w) return;
     const top = 26, bottom = 26, side = 8;
     const max = Math.max(...months.map((m) => m.revenue || 0)) || 1;
@@ -472,7 +514,7 @@
       if ((chart.$drawn ?? 1) < 0.98) return;
       const points = chart.data.datasets.map((ds, i) => {
         const meta = chart.getDatasetMeta(i);
-        const last = meta.data[meta.data.length - 1];
+        const last = meta.data[ds.lastIndex];
         return last && !meta.hidden ? { label: ds.label, x: last.x, y: last.y, alpha: ds.labelAlpha } : null;
       }).filter(Boolean);
       // Converging lines: skip the end labels rather than nudging them off their lines.
@@ -511,6 +553,7 @@
     $("monthly-sub").textContent = metric.sub;
     const { labels, series, years } = monthlySeries();
     const latest = years[years.length - 1];
+    $("monthly-years").textContent = years.slice().reverse().join(" vs ");
     const accent = cssVar("--accent");
     const prior = cssVar("--prior");
     const surface = cssVar("--surface");
@@ -535,10 +578,11 @@
       const dim = state.year !== ALL && String(year) !== state.year;
       const colour = isLatest ? accent : prior;
       const alpha = dim ? 0.3 : 1;
-      const lastIndex = values.length - 1;
+      const lastIndex = values.reduce((last, v, i) => (v === null ? last : i), 0);
       return {
         label: String(year),
         data: values,
+        lastIndex,
         borderColor: withAlpha(colour, alpha),
         pointBackgroundColor: withAlpha(colour, alpha),
         backgroundColor: ({ chart }) => areaFill(chart, colour, dim ? 0.05 : 0.2),
@@ -727,7 +771,7 @@
       h("th", { scope: "row" }, h("div", { class: "store-cell" },
         h("span", { class: "rank", title: "Revenue rank", text: String(rank.get(r.store_key)) }),
         h("span", { class: "store-name" }, r.store_name.replace(/^Dukaan\s+/, ""),
-          h("span", { class: "store-meta", text: `${r.city} · ${r.store_type}` })))),
+          h("span", { class: "store-meta", text: [r.city, r.store_type].filter(Boolean).join(" · ") })))),
       h("td", { class: "num" }, h("span", { class: "rev-cell" },
         h("span", { text: usd(r.revenue) }),
         h("span", { class: "rev-bar", style: `width:${Math.max(2, Math.round((r.revenue / maxRevenue) * 64))}px`, "aria-hidden": "true" }))),
@@ -776,9 +820,14 @@
   function paymentSlots() {
     const known = state.data.channels.payment_methods || [];
     const ordered = PAYMENT_ORDER.filter((p) => known.includes(p)).concat(known.filter((p) => !PAYMENT_ORDER.includes(p)));
-    return ordered.map((p, i) => ({ id: p, slot: i < 4 ? i + 1 : null }));
+    if (ordered.length <= 4) return ordered.map((id, i) => ({ id, slot: i + 1 }));
+    // More methods than colours: the four biggest keep one each, the rest become "Other".
+    const total = (id) => (state.data.channels.periods[ALL] || []).reduce((sum, c) => sum + (c.payment_method === id ? c.revenue || 0 : 0), 0);
+    const biggest = ordered.slice().sort((a, b) => total(b) - total(a)).slice(0, 4);
+    return ordered.filter((id) => biggest.includes(id)).map((id, i) => ({ id, slot: i + 1 })).concat({ id: OTHER, slot: null });
   }
 
+  const OTHER = "other methods";
   const lastShares = new Map(); // channel|payment -> share, so a year change slides from there
 
   function renderMix() {
@@ -787,7 +836,7 @@
     $("mix-legend").replaceChildren(...slots.map(({ id, slot }) =>
       h("li", {}, h("span", { class: "key-swatch", style: `background:${colour(slot)}` }), paymentName(id))));
 
-    const cells = state.data.channels.periods[state.year] || [];
+    const cells = foldPayments(state.data.channels.periods[state.year] || [], slots);
     const total = cells.reduce((sum, c) => sum + (c.revenue || 0), 0) || 1;
     const channels = Array.from(new Set(cells.map((c) => c.channel))).map((channel) => {
       const parts = cells.filter((c) => c.channel === channel);
@@ -816,6 +865,20 @@
     }));
     requestAnimationFrame(fitSegmentLabels);
     setTimeout(fitSegmentLabels, MOTION_MS); // again once the segments have settled
+  }
+
+  /** Adds up, per channel, the payment methods that have no colour of their own. */
+  function foldPayments(cells, slots) {
+    const named = new Set(slots.map((slot) => slot.id));
+    const kept = cells.filter((c) => named.has(c.payment_method));
+    const folded = new Map();
+    cells.filter((c) => !named.has(c.payment_method)).forEach((c) => {
+      const sum = folded.get(c.channel) || { channel: c.channel, payment_method: OTHER, revenue: 0, completed_orders: 0 };
+      sum.revenue += c.revenue || 0;
+      sum.completed_orders += c.completed_orders || 0;
+      folded.set(c.channel, sum);
+    });
+    return kept.concat(Array.from(folded.values()));
   }
 
   /** A segment label that doesn't fit with padding is hidden; the tooltip and legend carry it. */
@@ -874,9 +937,10 @@
 
   // ------------------------------------------------------------------ orchestration
   function renderFiltered() {
+    const previous = comparableYear();
     $("filter-note").textContent = state.year === ALL
-      ? "Revenue counts completed orders only. Amounts in USD."
-      : `Showing ${state.year}${state.data.summary.periods[String(Number(state.year) - 1)] ? `, compared with ${Number(state.year) - 1}` : ""}. Revenue counts completed orders only.`;
+      ? `Revenue counts completed orders only. Amounts in ${(state.data.meta || {}).currency || "USD"}.`
+      : `Showing ${state.year}${previous ? `, compared with ${previous}` : ""}. Revenue counts completed orders only.`;
     renderKpis();
     renderHeroChart();
     renderMonthly();
@@ -891,6 +955,7 @@
     try {
       const values = await Promise.all(DATA_FILES.map(loadJSON));
       state.data = Object.fromEntries(DATA_FILES.map((name, i) => [name, values[i]]));
+      renderIdentity();
       setupFilters();
       renderBuildLine();
       renderMonthlyTable();

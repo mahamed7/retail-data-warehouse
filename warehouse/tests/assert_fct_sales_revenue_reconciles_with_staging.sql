@@ -4,7 +4,7 @@
 with staging_revenue as (
 
     select
-        coalesce(sum(order_items.quantity * order_items.unit_price - order_items.discount_amount), 0) as revenue,
+        coalesce(sum(round(order_items.quantity * order_items.unit_price - order_items.discount_amount, 2)), 0) as revenue,
         count(*) as line_count
     from {{ ref('stg_order_items') }} as order_items
     inner join {{ ref('stg_orders') }} as orders

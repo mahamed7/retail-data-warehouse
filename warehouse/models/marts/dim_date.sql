@@ -1,10 +1,23 @@
-with date_spine as (
+-- The calendar follows the data: whole months from the first order to the last one.
+-- With no orders yet it is just the current month, so the model still builds.
+with sales_period as (
+
+    select
+        date_trunc('month', coalesce(min(order_date), current_date)) as first_day,
+        date_trunc('month', coalesce(max(order_date), current_date))
+            + interval '1 month' - interval '1 day' as last_day
+    from {{ ref('stg_orders') }}
+
+),
+
+date_spine as (
 
     select
         calendar_day::date as full_date
-    from generate_series(
-        '{{ var("sales_start_date") }}'::timestamp,
-        '{{ var("sales_end_date") }}'::timestamp,
+    from sales_period
+    cross join lateral generate_series(
+        first_day::timestamp,
+        last_day::timestamp,
         interval '1 day'
     ) as calendar_day
 

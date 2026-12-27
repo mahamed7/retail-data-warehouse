@@ -18,7 +18,7 @@ as CI and local development ([data contract, "Daily batches (v2)"](../docs/data-
 flowchart LR
     extract["extract<br/><code>generate_data.py --run-date ds</code>"]
     load["load<br/><code>load_raw.py --mode append --run-date ds</code>"]
-    gate["quality_gate<br/><code>check_raw.py --run-date ds</code><br/>(32 contract checks)"]
+    gate["quality_gate<br/><code>check_raw.py --run-date ds</code><br/>(33 contract checks)"]
     fresh["dbt_source_freshness<br/><code>dbt source freshness</code>"]
     build["dbt_build<br/><code>dbt build</code>"]
     publish["publish_dashboard_data<br/><code>export_data.py --out dashboard/data</code>"]

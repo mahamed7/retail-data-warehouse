@@ -1,8 +1,7 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
+  push:  # every branch is tested; only main is published (see deploy-pages)
   pull_request:
   workflow_dispatch:
 
@@ -224,7 +223,7 @@ jobs:
           python -c "import json; r = json.load(open('reports/quality/$REPLAY_DAY.json'));
           failed = sorted(c['check_id'] for c in r['checks'] if c['status'] == 'fail');
           print('failed checks:', failed);
-          assert failed == ['order_items.quantity_positive_integer', 'orders.status_in_contract'], failed"
+          assert failed == ['order_items.quantity_positive', 'orders.status_in_contract'], failed"
 
       - name: Replay one day and prove nothing is duplicated
         run: |
@@ -319,12 +318,85 @@ jobs:
         run: pytest orchestration/tests -q -rs
 
   # ---------------------------------------------------------------------------
+  # Any shop: a shop's own CSV or Excel file goes all the way to a private dashboard
+  # ---------------------------------------------------------------------------
+  shop-import:
+    name: Shop import - CSV and Excel to a private dashboard
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: retail
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Import a CSV file
+        run: python pipeline/run_shop.py examples/shop_sales.csv --shop "Example Shop"
+
+      - name: Import the same sales from Excel, as another shop
+        run: |
+          python - <<'PY'
+          import csv
+          from openpyxl import Workbook
+          book = Workbook()
+          book.active.append(["Sales book 2026"])
+          for row in csv.reader(open("examples/shop_sales.csv", encoding="utf-8")):
+              book.active.append(row)
+          book.save("sales.xlsx")
+          PY
+          python pipeline/run_shop.py sales.xlsx --shop "Excel Shop"
+
+      - name: Both dashboards show exactly what the file says was paid
+        run: python tests/check_shop_site.py examples/shop_sales.csv example_shop excel_shop
+
+      - name: Importing a newer file replaces the old figures
+        run: |
+          head -n 40 examples/shop_sales.csv > shorter.csv
+          python pipeline/run_shop.py shorter.csv --shop "Example Shop"
+          python tests/check_shop_site.py shorter.csv example_shop
+          python tests/check_shop_site.py examples/shop_sales.csv excel_shop
+
+      - name: A file with mistakes changes nothing
+        run: |
+          set +e
+          python pipeline/run_shop.py examples/shop_sales_with_mistakes.csv --shop "Example Shop"
+          code=$?
+          set -e
+          test "$code" = "2"
+          python tests/check_shop_site.py shorter.csv example_shop
+
+      - name: No shop data is visible to git
+        run: |
+          rm sales.xlsx shorter.csv
+          test -z "$(git status --porcelain)"
+
+  # ---------------------------------------------------------------------------
   # Publish the dashboard and dbt docs to GitHub Pages, only from main and only
   # when every other job is green
   # ---------------------------------------------------------------------------
   deploy-pages:
     name: Publish dashboard to GitHub Pages
-    needs: [pipeline, daily-batches, dag-integrity]
+    needs: [pipeline, daily-batches, dag-integrity, shop-import]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

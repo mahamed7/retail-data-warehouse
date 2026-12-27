@@ -24,3 +24,6 @@ logs/
 
 # Quality gate reports
 reports/
+
+# Real shops: sales files, reports and dashboards must never be committed
+data/shops/

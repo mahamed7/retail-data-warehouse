@@ -41,6 +41,7 @@ from typing import Any
 log = logging.getLogger("export_data")
 
 DEFAULT_OUT_DIR = Path(__file__).resolve().parent / "data"
+DEMO_BUSINESS = "Dukaan Retail"  # the fictional chain on the public site
 
 Row = dict[str, Any]
 Payload = dict[str, Any]
@@ -317,7 +318,15 @@ select
         where nullif(trim(email), '') is null) as blank_emails
 """
 
+PERIOD_SQL = """
+select
+    min(order_ts)::date::text as period_start,
+    max(order_ts)::date::text as period_end
+from marts.fct_sales
+"""
+
 QUERIES: dict[str, str] = {
+    "period": PERIOD_SQL,
     "summary": SUMMARY_SQL,
     "monthly": MONTHLY_SQL,
     "stores": STORES_SQL,
@@ -361,6 +370,12 @@ def count(value: Any) -> int:
     return 0 if value is None else int(value)
 
 
+def units(value: Any) -> float | int:
+    """Quantity sold: a whole number when it is one, otherwise up to 3 decimals (kg)."""
+    number = round(float(value or 0), 3)
+    return int(number) if number.is_integer() else number
+
+
 def growth(current: float | None, previous: float | None) -> float | None:
     """Relative change from ``previous`` to ``current`` as a fraction."""
     if current is None or previous in (None, 0):
@@ -388,35 +403,44 @@ def kpis(row: Mapping[str, Any]) -> Payload:
         "cancelled_orders": count(row["cancelled_orders"]),
         "returned_orders": count(row["returned_orders"]),
         "walk_in_orders": count(row["walk_in_orders"]),
-        "units_sold": count(row["units_sold"]),
+        "units_sold": units(row["units_sold"]),
         "avg_order_value": money(row["avg_order_value"]),
         "returned_rate": ratio(row["returned_rate"]),
         "walk_in_share": ratio(row["walk_in_share"]),
     }
 
 
-def build_summary(rows: Sequence[Mapping[str, Any]]) -> Payload:
-    """Headline KPIs per period, plus growth of the latest year over the one before."""
+def complete_years(years: Sequence[int], first_sale: str, last_sale: str) -> list[int]:
+    """Years with sales from January to December. Comparing a part year with a full one misleads."""
+    return [
+        year for year in years
+        if first_sale[:7] <= f"{year}-01" and last_sale[:7] >= f"{year}-12"
+    ]
+
+
+def build_summary(rows: Sequence[Mapping[str, Any]], period: Mapping[str, Any]) -> Payload:
+    """Headline KPIs per period, plus growth of the latest full year over the one before."""
     periods = {str(row["period"]): kpis(row) for row in rows}
     years = sorted(p for p in periods if p != ALL_PERIODS)
     yoy: Payload | None = None
-    if len(years) >= 2:
-        prev, curr = periods[years[-2]], periods[years[-1]]
+    complete = complete_years([int(y) for y in years], period["period_start"] or "", period["period_end"] or "")
+    if len(complete) >= 2 and complete[-1] - complete[-2] == 1:
+        prev, curr = periods[str(complete[-2])], periods[str(complete[-1])]
         margin_change = (
             round(curr["margin_pct"] - prev["margin_pct"], 4)
             if curr["margin_pct"] is not None and prev["margin_pct"] is not None
             else None
         )
         yoy = {
-            "current_year": int(years[-1]),
-            "previous_year": int(years[-2]),
+            "current_year": complete[-1],
+            "previous_year": complete[-2],
             "revenue_growth": growth(curr["revenue"], prev["revenue"]),
             "orders_growth": growth(curr["completed_orders"], prev["completed_orders"]),
             "aov_growth": growth(curr["avg_order_value"], prev["avg_order_value"]),
             "margin_pct_change": margin_change,
         }
     ordered = {p: periods[p] for p in sorted(periods, key=period_sort_key)}
-    return {"years": [int(y) for y in years], "periods": ordered, "yoy": yoy}
+    return {"years": [int(y) for y in years], "complete_years": complete, "periods": ordered, "yoy": yoy}
 
 
 def build_monthly(rows: Sequence[Mapping[str, Any]]) -> Payload:
@@ -486,7 +510,7 @@ def build_categories(rows: Sequence[Mapping[str, Any]]) -> Payload:
                 "revenue": money(row["revenue"]),
                 "gross_margin": money(row["gross_margin"]),
                 "margin_pct": ratio(row["margin_pct"]),
-                "units_sold": count(row["units_sold"]),
+                "units_sold": units(row["units_sold"]),
                 "revenue_share": ratio(row["revenue_share"]),
             }
         )
@@ -546,7 +570,7 @@ def build_quality(row: Mapping[str, Any]) -> Payload:
     }
 
 
-def build_meta(source: str) -> Payload:
+def build_meta(source: str, period: Mapping[str, Any], business: str | None, currency: str) -> Payload:
     sha = os.environ.get("GITHUB_SHA") or None
     repo = os.environ.get("GITHUB_REPOSITORY") or "mahamed7/retail-data-warehouse"
     run_id = os.environ.get("GITHUB_RUN_ID")
@@ -556,25 +580,31 @@ def build_meta(source: str) -> Payload:
         "repository": repo,
         "run_url": f"https://github.com/{repo}/actions/runs/{run_id}" if run_id else None,
         "source": source,
-        "business": "Dukaan Retail",
-        "currency": "USD",
-        "period_start": "2024-01-01",
-        "period_end": "2025-12-31",
+        "business": business or DEMO_BUSINESS,
+        "demo": business is None,
+        "currency": currency,
+        "period_start": period["period_start"],
+        "period_end": period["period_end"],
     }
 
 
-def build_payloads(results: Mapping[str, Sequence[Mapping[str, Any]]], source: str) -> dict[str, Payload]:
+def build_payloads(
+    results: Mapping[str, Sequence[Mapping[str, Any]]],
+    source: str,
+    business: str | None = None,
+    currency: str = "USD",
+) -> dict[str, Payload]:
     """Shape query results into one payload per output file (name without .json)."""
     if not results["quality"]:
         raise ValueError("quality query returned no row")
     return {
-        "summary": build_summary(results["summary"]),
+        "summary": build_summary(results["summary"], results["period"][0]),
         "monthly": build_monthly(results["monthly"]),
         "stores": build_stores(results["stores"], results["sparklines"]),
         "categories": build_categories(results["categories"]),
         "channels": build_channels(results["channels"]),
         "quality": build_quality(results["quality"][0]),
-        "meta": build_meta(source),
+        "meta": build_meta(source, results["period"][0], business, currency),
     }
 
 
@@ -627,22 +657,28 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--source", default="warehouse",
         help='label written to meta.json "source" (default: warehouse)',
     )
-    return parser.parse_args(argv)
+    parser.add_argument("--business", help="name of a real shop (default: the public demo)")
+    parser.add_argument("--currency", default="USD", help="currency code shown on the dashboard (default: USD)")
+    args = parser.parse_args(argv)
+    if args.business and args.out.resolve() == DEFAULT_OUT_DIR:
+        # That folder is committed and published to GitHub Pages.
+        parser.error("a real shop's figures must not go in dashboard/data, which is public; pass --out")
+    return args
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     args = parse_args(argv)
     try:
-        payloads = build_payloads(run_queries(), source=args.source)
+        payloads = build_payloads(run_queries(), args.source, args.business, args.currency)
         write_payloads(payloads, args.out)
     except Exception:
         log.exception("dashboard export failed")
         return 1
     summary = payloads["summary"]["periods"].get(ALL_PERIODS, {})
     log.info(
-        "done: revenue %s USD, %s completed orders -> %s",
-        f"{summary.get('revenue') or 0:,.2f}", f"{summary.get('completed_orders') or 0:,}", args.out,
+        "done: revenue %s %s, %s completed orders -> %s",
+        f"{summary.get('revenue') or 0:,.2f}", args.currency, f"{summary.get('completed_orders') or 0:,}", args.out,
     )
     return 0
 

@@ -28,7 +28,7 @@
         <div class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 19v-6M10 19V8M15 19v-8M20 19V5"/></svg>
         </div>
-        <span class="brand-name">Dukaan Retail</span>
+        <span class="brand-name" id="brand-name">Dukaan Retail</span>
       </div>
       <div class="filter-bar">
         <span class="sr-only" id="year-label">Year</span>
@@ -48,9 +48,9 @@
   <div class="wrap">
     <header class="hero">
       <div class="hero-copy">
-        <h1>Dukaan Retail sales dashboard</h1>
+        <h1 id="page-heading">Dukaan Retail sales dashboard</h1>
         <div class="hero-kpi" id="hero-kpi"></div>
-        <p class="subtitle">A fictional chain of 8 shops in Somaliland. Every number is synthetic data, loaded into
+        <p class="subtitle" id="subtitle">A fictional chain of 8 shops in Somaliland. Every number is synthetic data, loaded into
           PostgreSQL, modelled and tested with dbt, then published here by CI.</p>
       </div>
       <div class="hero-chart" id="hero-chart"></div>
@@ -70,7 +70,7 @@
     <section class="card" aria-labelledby="monthly-heading">
       <div class="card-head">
         <div>
-          <h2 id="monthly-heading">Monthly <span id="monthly-metric-name">revenue</span>, 2025 vs 2024</h2>
+          <h2 id="monthly-heading">Monthly <span id="monthly-metric-name">revenue</span>, <span id="monthly-years">2025 vs 2024</span></h2>
           <p class="card-sub" id="monthly-sub">Completed orders, by calendar month.</p>
         </div>
         <div class="segmented" role="group" aria-label="Monthly chart measure" id="metric-toggle">
@@ -93,7 +93,7 @@
       <div class="card-head">
         <div>
           <h2 id="stores-heading">Store league table</h2>
-          <p class="card-sub">Select a column heading to sort. Trend shows monthly revenue over 24 months; the selected year is highlighted.</p>
+          <p class="card-sub">Select a column heading to sort. Trend shows revenue month by month; the selected year is highlighted.</p>
         </div>
       </div>
       <div class="table-scroll">
@@ -140,7 +140,7 @@
   </main>
 
   <footer class="site-footer">
-    <div class="wrap footer-row">
+    <div class="wrap footer-row" id="footer">
       <p style="margin:0">Synthetic data. Dukaan Retail is fictional.</p>
       <nav class="footer-links" aria-label="Project links">
         <a href="https://github.com/mahamed7/retail-data-warehouse">Source on GitHub</a>
