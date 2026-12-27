@@ -4,6 +4,9 @@ config-version: 2
 
 profile: retail_dw
 
+flags:
+  send_anonymous_usage_stats: false  # real shops are built with this project: nothing goes out
+
 model-paths: ["models"]
 analysis-paths: ["analyses"]
 test-paths: ["tests"]

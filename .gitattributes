@@ -1,0 +1,5 @@
+# Scripts run on Linux, whatever computer they were edited on
+*.sh text eol=lf
+deploy/Caddyfile text eol=lf
+deploy/Dockerfile text eol=lf
+deploy/backup.Dockerfile text eol=lf

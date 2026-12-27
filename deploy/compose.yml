@@ -1,0 +1,163 @@
+# The whole service on one server. setup.sh writes the .env file this needs.
+name: dukaan
+
+x-service: &service
+  restart: unless-stopped
+  init: true
+  security_opt: ["no-new-privileges:true"]
+  logging:  # short: a failed import can log rows with customers' names
+    driver: json-file
+    options: {max-size: 5m, max-file: "3"}
+
+x-app: &app
+  <<: *service
+  image: dukaan-app
+  build: {context: .., dockerfile: deploy/Dockerfile}
+  read_only: true
+  cap_drop: [ALL]
+  tmpfs: ["/tmp:size=512m"]
+
+x-app-env: &app-env
+  DUKAAN_SECRET_KEY: ${DUKAAN_SECRET_KEY:?run setup.sh first}
+  DUKAAN_ALLOWED_HOSTS: ${DUKAAN_DOMAIN:?}
+  DUKAAN_EMAIL_HOST: ${DUKAAN_EMAIL_HOST:?}
+  DUKAAN_EMAIL_PORT: ${DUKAAN_EMAIL_PORT:-}
+  DUKAAN_EMAIL_SECURITY: ${DUKAAN_EMAIL_SECURITY:-starttls}
+  DUKAAN_EMAIL_USER: ${DUKAAN_EMAIL_USER:-}
+  DUKAAN_EMAIL_PASSWORD: ${DUKAAN_EMAIL_PASSWORD:-}
+  DUKAAN_EMAIL_FROM: ${DUKAAN_EMAIL_FROM:?}
+  DUKAAN_ALERT_EMAIL: ${DUKAAN_ALERT_EMAIL:?}
+  DUKAAN_HEARTBEAT_URL: ${DUKAAN_HEARTBEAT_URL:-}
+  DUKAAN_WATCH_SECONDS: ${DUKAAN_WATCH_SECONDS:-}
+  DUKAAN_WORKER_SILENT_SECONDS: ${DUKAAN_WORKER_SILENT_SECONDS:-}
+  DUKAAN_TRUST_X_FORWARDED_PROTO: "1"
+  DUKAAN_TRUST_X_REAL_IP: "1"
+  DUKAAN_WEB_DATABASE: dukaan_web
+  DUKAAN_WEB_DATABASE_USER: dukaan_web
+  DUKAAN_WEB_DATABASE_PASSWORD: ${DUKAAN_WEB_DATABASE_PASSWORD:?}
+  PGHOST: db
+
+x-backup: &backup
+  <<: *service
+  image: dukaan-backup
+  build: {context: .., dockerfile: deploy/backup.Dockerfile}
+  networks: [inside, outside]
+  depends_on:
+    prepare: {condition: service_completed_successfully}
+  environment:
+    PGHOST: db
+    PGUSER: dukaan_web
+    PGDATABASE: dukaan_web
+    PGPASSWORD: ${DUKAAN_WEB_DATABASE_PASSWORD:?}
+    RESTIC_REPOSITORY: ${DUKAAN_BACKUP_REPOSITORY:-}
+    RESTIC_PASSWORD: ${DUKAAN_BACKUP_PASSWORD:?}
+    AWS_ACCESS_KEY_ID: ${DUKAAN_BACKUP_KEY_ID:-}
+    AWS_SECRET_ACCESS_KEY: ${DUKAAN_BACKUP_KEY:-}
+    BACKUP_HOUR: ${DUKAAN_BACKUP_HOUR:-2}
+
+services:
+  proxy:
+    <<: *service
+    image: caddy:2.11-alpine
+    # On the server's own network, so that it sees visitors' true addresses and the firewall applies to it.
+    network_mode: host
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      DUKAAN_DOMAIN: ${DUKAAN_DOMAIN:?}
+      DUKAAN_ALERT_EMAIL: ${DUKAAN_ALERT_EMAIL:?}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - static:/static:ro
+      - certificates:/data
+      - proxy-config:/config
+
+  db:
+    <<: *service
+    image: postgres:16-bookworm
+    networks: [inside]
+    environment:
+      POSTGRES_PASSWORD: ${DUKAAN_POSTGRES_PASSWORD:?}
+      DUKAAN_WEB_DATABASE_PASSWORD: ${DUKAAN_WEB_DATABASE_PASSWORD:?}
+      DUKAAN_IMPORTS_PASSWORD: ${DUKAAN_IMPORTS_PASSWORD:?}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./init-databases.sh:/docker-entrypoint-initdb.d/10-dukaan.sh:ro
+    healthcheck:
+      # Over the network: while the first start is still making the databases, it listens only on its own socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres"]
+      interval: 5s
+      retries: 20
+
+  # After every update: the accounts database and the style sheet. The first time, it also gives the empty volumes
+  # their owner, so everything that uses them waits for it.
+  prepare:
+    <<: *app
+    restart: "no"
+    command: sh -c "python manage.py migrate --noinput && python manage.py collectstatic --clear --noinput && chmod -R a+rX /app/data/web/static"
+    environment: *app-env
+    networks: [inside]
+    volumes: ["data:/app/data", "status:/app/data/web/status", "static:/app/data/web/static"]
+    depends_on:
+      db: {condition: service_healthy}
+
+  web:
+    <<: *app
+    command: gunicorn dukaan_web.wsgi --bind 0.0.0.0:8000 --workers 2 --threads 4 --timeout 60 --worker-tmp-dir /dev/shm
+    environment: *app-env
+    networks: [inside, outside]  # outside, to send emails
+    ports: ["127.0.0.1:8000:8000"]  # only the proxy can reach it
+    volumes: ["data:/app/data", "status:/app/data/web/status"]
+    depends_on:
+      prepare: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/healthz/', headers={'Host': os.environ['DUKAAN_ALLOWED_HOSTS']}), timeout=5)"]
+      interval: 10s
+      retries: 6
+
+  worker:
+    <<: *app
+    command: python manage.py run_imports
+    environment:
+      <<: *app-env
+      PGUSER: dukaan_imports
+      PGPASSWORD: ${DUKAAN_IMPORTS_PASSWORD:?}
+    networks: [inside]  # no way to the internet: it opens files from strangers
+    volumes: ["data:/app/data", "status:/app/data/web/status"]
+    stop_grace_period: 30s  # to put the file it is working on back in the queue
+    depends_on:
+      prepare: {condition: service_completed_successfully}
+
+  watch:
+    <<: *app
+    command: python manage.py watch_service
+    environment: *app-env
+    networks: [inside, outside]
+    volumes: ["data:/app/data:ro", "status:/app/data/web/status"]
+    depends_on:
+      prepare: {condition: service_completed_successfully}
+
+  backup:
+    <<: *backup
+    command: /usr/local/bin/backup.sh
+    volumes: ["data:/data:ro", "status:/status"]
+
+  restore:  # only through restore.sh
+    <<: *backup
+    profiles: [restore]
+    restart: "no"
+    command: /usr/local/bin/restore-inside.sh
+    volumes: ["data:/data"]
+
+networks:
+  inside:
+    internal: true
+  outside:
+
+volumes:
+  database:
+  data:
+  status:
+  static:
+  certificates:
+  proxy-config:

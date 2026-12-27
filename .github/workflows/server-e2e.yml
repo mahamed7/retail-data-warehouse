@@ -1,0 +1,93 @@
+name: Server end to end
+
+# Runs deploy/setup.sh on a throwaway Ubuntu machine and uses the result like a real shop: sign up by email, upload,
+# see the dashboard. Then it checks the alerts, deletes everything, and restores it from the encrypted backup.
+on:
+  push:
+    paths:
+      - ".github/workflows/server-e2e.yml"
+      - ".dockerignore"
+      - ".gitattributes"
+      - "deploy/**"
+      - "web/**"
+      - "pipeline/**"
+      - "warehouse/**"
+      - "dashboard/**"
+      - "requirements.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scripts:
+    name: Check the shell scripts
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck deploy/*.sh
+
+  server:
+    name: Set up, use, break and restore a server
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      COMPOSE_FILE: compose.yml:test/compose.ci.yml
+      DUKAAN_WATCH_SECONDS: "3"
+      DUKAAN_WORKER_SILENT_SECONDS: "15"
+      DUKAAN_DOMAIN: localhost
+      DUKAAN_ALERT_EMAIL: keeper@example.com
+      DUKAAN_EMAIL_HOST: mailpit
+      DUKAAN_EMAIL_PORT: "1025"
+      DUKAAN_EMAIL_SECURITY: none
+      DUKAAN_EMAIL_USER: ""
+      DUKAAN_EMAIL_PASSWORD: ""
+      DUKAAN_EMAIL_FROM: dukaan@example.com
+      DUKAAN_BACKUP_REPOSITORY: /repository
+      DUKAAN_BACKUP_KEY_ID: ""
+      DUKAAN_BACKUP_KEY: ""
+      DUKAAN_BACKUP_PASSWORD: only-for-this-test
+      DUKAAN_HEARTBEAT_URL: ""
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up the server
+        run: sudo -E bash deploy/setup.sh
+
+      - name: The settings file is private
+        run: test "$(sudo stat -c '%a %U' deploy/.env)" = "600 root"
+
+      - name: Sign up, upload, alerts and backup
+        run: sudo -E python3 deploy/test/check_server.py first
+
+      - name: Update to a new version
+        run: sudo -E bash deploy/update.sh --no-pull
+
+      - name: Lose the server, and set up a new one
+        run: |
+          cd deploy
+          sudo -E docker compose down --volumes
+          sudo rm .env
+          cd ..
+          sudo -E bash deploy/setup.sh
+          sudo -E python3 deploy/test/check_server.py empty
+
+      - name: Restore the backup
+        run: |
+          sudo -E bash deploy/restore.sh --list
+          sudo -E bash deploy/restore.sh --yes
+          sudo -E python3 deploy/test/check_server.py restored
+
+      - name: Show what failed
+        if: failure()
+        run: |
+          cd deploy
+          sudo -E docker compose ps -a
+          for s in proxy db prepare web worker watch backup; do
+            echo "::error title=$s::$(sudo -E docker compose logs --no-color --no-log-prefix --tail 25 $s 2>&1 | tail -c 1500 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
+          done

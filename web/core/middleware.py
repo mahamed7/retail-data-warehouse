@@ -1,3 +1,5 @@
+import ipaddress
+
 from django.conf import settings
 from django.http import HttpResponse
 from django.urls import Resolver404, resolve
@@ -11,6 +13,18 @@ CONTENT_SECURITY_POLICY = "; ".join([
 ])
 # Refuses a large file by itself, with a page that explains it, before it reads anything.
 CHECKS_ITS_OWN_SIZE = "uploads:create"
+
+
+def visitor_address(get_response):
+    """The visitor's address as our own proxy tells it. Used only with DUKAAN_TRUST_X_REAL_IP=1: anyone can write the
+    header, so the proxy must always overwrite it and be the only way in."""
+    def middleware(request):
+        try:
+            request.META["REMOTE_ADDR"] = str(ipaddress.ip_address(request.META.get("HTTP_X_REAL_IP", "")))
+        except ValueError:
+            pass
+        return get_response(request)
+    return middleware
 
 
 def limit_body(get_response):

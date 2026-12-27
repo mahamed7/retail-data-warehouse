@@ -15,6 +15,11 @@ Outside development, for the website and for the import worker:
     DUKAAN_EMAIL_USER, DUKAAN_EMAIL_PASSWORD
     DUKAAN_EMAIL_SECURITY       starttls (default), ssl or none
     DUKAAN_EMAIL_PORT           default: 587, 465 with ssl, 25 with none
+    DUKAAN_ALERT_EMAIL          who gets a message when something stops working (manage.py watch_service)
+    DUKAAN_HEARTBEAT_URL        https address of an outside service, called while all is well, that raises the
+                                alarm when the calls stop
+    DUKAAN_TRUST_X_REAL_IP=1    only if the proxy in front always overwrites X-Real-IP with the visitor's address
+                                and is the only way in
     DUKAAN_TRUST_X_FORWARDED_PROTO=1
                                 only if the proxy in front always overwrites X-Forwarded-Proto. Otherwise a
                                 visitor could claim to use HTTPS
@@ -31,6 +36,7 @@ from django.core.exceptions import ImproperlyConfigured
 BASE_DIR = Path(__file__).resolve().parents[1]
 REPO = BASE_DIR.parent
 WEB_DATA = REPO / "data" / "web"  # git-ignored: accounts database and uploaded files
+STATUS_DIR = WEB_DATA / "status"  # when the worker and the backup last did well; what the owner was told
 SHOPS_DIR = REPO / "data" / "shops"  # git-ignored: must match pipeline/run_shop.py
 
 DEBUG = os.environ.get("DUKAAN_DEBUG") == "1"
@@ -69,6 +75,9 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+if os.environ.get("DUKAAN_TRUST_X_REAL_IP") == "1":
+    MIDDLEWARE.insert(0, "core.middleware.visitor_address")
 
 ROOT_URLCONF = "dukaan_web.urls"
 WSGI_APPLICATION = "dukaan_web.wsgi.application"
@@ -145,13 +154,20 @@ else:  # never the console: its output, with every sign-up and password link, en
     EMAIL_PORT = int(os.environ.get("DUKAAN_EMAIL_PORT") or {"starttls": 587, "ssl": 465, "none": 25}[security])
     EMAIL_TIMEOUT = 15  # seconds; the visitor is waiting
 
+ALERT_EMAIL = os.environ.get("DUKAAN_ALERT_EMAIL", "")
+HEARTBEAT_URL = os.environ.get("DUKAAN_HEARTBEAT_URL", "")
+if HEARTBEAT_URL and not HEARTBEAT_URL.startswith("https://"):
+    raise ImproperlyConfigured("DUKAAN_HEARTBEAT_URL must start with https://.")
+WATCH_SECONDS = int(os.environ.get("DUKAAN_WATCH_SECONDS") or 300)
+WORKER_SILENT_SECONDS = int(os.environ.get("DUKAAN_WORKER_SILENT_SECONDS") or 180)  # longer than an update takes
+
 # Failure messages of "uploads" can quote a shop's data: keep the server's log private.
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
     "handlers": {"stderr": {"class": "logging.StreamHandler", "formatter": "plain"}},
-    "loggers": {"uploads": {"handlers": ["stderr"], "level": "INFO"}},
+    "loggers": {name: {"handlers": ["stderr"], "level": "INFO"} for name in ("uploads", "watch")},
 }
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
@@ -159,6 +175,7 @@ SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT = not DEBUG
+SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]  # asked from inside the server, without HTTPS
 SECURE_HSTS_SECONDS = 0 if DEBUG else 3600
 if os.environ.get("DUKAAN_TRUST_X_FORWARDED_PROTO") == "1":
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

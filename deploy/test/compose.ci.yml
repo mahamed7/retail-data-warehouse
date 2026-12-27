@@ -1,0 +1,10 @@
+# For the test in GitHub Actions: a pretend email service, backups in a folder, and a watcher that looks often.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    networks: [outside]
+    ports: ["127.0.0.1:8025:8025"]
+  backup:
+    volumes: ["/tmp/dukaan-backups:/repository"]
+  restore:
+    volumes: ["/tmp/dukaan-backups:/repository"]

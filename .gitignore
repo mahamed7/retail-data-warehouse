@@ -30,3 +30,7 @@ data/shops/
 
 # Web app: accounts database and uploaded files
 data/web/
+
+# The secrets of a real server (deploy/setup.sh)
+deploy/.env
+deploy/.env.*
