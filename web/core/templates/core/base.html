@@ -1,19 +1,24 @@
-{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!doctype html>
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}<!doctype html>
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f4f6f6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0a1111" media="(prefers-color-scheme: dark)">
   <title>{% block title %}Dukaan{% endblock %} · Dukaan</title>
+  <link rel="icon" href="{% static 'core/icon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'core/app.css' %}">
 </head>
 <body>
   <a class="skip-link" href="#main">{% translate "Skip to content" %}</a>
   <header class="topbar"><div class="wrap topbar-row">
-    <a class="brand" href="{% url 'core:home' %}">Dukaan</a>
-    <form class="language" action="{% url 'set_language' %}" method="post">{% csrf_token %}
+    <a class="brand" href="{% url 'core:home' %}">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 19v-6M10 19V8M15 19v-8M20 19V5"/></svg>
+      <span class="brand-name">Dukaan</span>
+    </a>
+    <form class="language" action="{% url 'set_language' %}" method="post" role="group" aria-label="{% translate "Language" %}">{% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      {% get_available_languages as LANGUAGES %}
       {% for code, name in LANGUAGES %}<button name="language" value="{{ code }}" lang="{{ code }}"{% if code == LANGUAGE_CODE %} aria-current="true"{% endif %}>{{ name }}</button>{% endfor %}
     </form>
     {% if user.is_authenticated %}
@@ -21,7 +26,7 @@
     {% endif %}
   </div></header>
   <main id="main" class="wrap">
-    {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+    {% for message in messages %}<p class="notice {{ message.tags }}" role="{% if message.level_tag == "error" %}alert{% else %}status{% endif %}">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>
 </body>
