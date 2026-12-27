@@ -610,11 +610,16 @@ def build_payloads(
 
 def write_payloads(payloads: Mapping[str, Payload], out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
+    ready = []
     for name, payload in payloads.items():
         path = out_dir / f"{name}.json"
         text = json.dumps(payload, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
-        path.write_text(text + "\n", encoding="utf-8")
+        unfinished = path.with_suffix(".tmp")
+        unfinished.write_text(text + "\n", encoding="utf-8")
+        ready.append((unfinished, path))
         log.info("wrote %-16s %6s bytes", path.name, f"{len(text):,}")
+    for unfinished, path in ready:  # only now, so a stop while writing cannot mix old and new figures
+        os.replace(unfinished, path)
 
 
 # -------------------------------------------------------------------- database

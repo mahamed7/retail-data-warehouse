@@ -100,7 +100,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("Building", [dbt_command(), "build", "--full-refresh", "--profiles-dir", ".",
                       "--target-path", str(args.out / "dbt"), "--log-path", str(args.out / "dbt")], warehouse),
         ("Writing the dashboard", [python, str(REPO / "dashboard/export_data.py"), "--out", str(site / "data"),
-                                   "--business", args.shop, "--currency", args.currency], REPO),
+                                   f"--business={args.shop}", f"--currency={args.currency}"], REPO),
     ]
     env = {**os.environ, "PGDATABASE": database}
     for label, command, folder in steps:

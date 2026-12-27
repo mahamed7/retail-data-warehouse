@@ -103,8 +103,19 @@ TIME_ZONE = "Africa/Mogadishu"
 STATIC_URL = "static/"
 STATIC_ROOT = WEB_DATA / "static"
 MEDIA_ROOT = WEB_DATA / "uploads"  # private: never served by URL
+FILE_UPLOAD_PERMISSIONS = 0o600
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o700
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"  # a real one comes with hosting
+
+# Failure messages of "uploads" can quote a shop's data: keep the server's log private.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"plain": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
+    "handlers": {"stderr": {"class": "logging.StreamHandler", "formatter": "plain"}},
+    "loggers": {"uploads": {"handlers": ["stderr"], "level": "INFO"}},
+}
 
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = "same-origin"

@@ -278,11 +278,21 @@ for number in range(10):
 """
 
 
-def test_two_owners_leaving_at_the_same_moment(tmp_path):
-    """With the real SQLite settings and a file, since the tests' own database is in memory."""
+@pytest.mark.parametrize("engine", ["sqlite", "postgresql"])
+def test_two_owners_leaving_at_the_same_moment(tmp_path, engine):
+    """With the real settings, since the tests' own database is in memory.
+
+    PostgreSQL runs only where DUKAAN_RACE_DATABASE names an empty database, as in CI.
+    """
+    postgres = os.environ.get("DUKAAN_RACE_DATABASE")
+    if engine == "postgresql" and not postgres:
+        pytest.skip("set DUKAAN_RACE_DATABASE to an empty PostgreSQL database")
     env = {**os.environ, "DUKAAN_DEBUG": "1", "DJANGO_SETTINGS_MODULE": "dukaan_web.settings"}
     env.pop("DUKAAN_WEB_DATABASE", None)
-    run = subprocess.run([sys.executable, "-c", RACE, str(tmp_path / "race.sqlite3")], cwd=project.BASE_DIR, env=env,
+    name = str(tmp_path / "race.sqlite3")
+    if engine == "postgresql":
+        name = env["DUKAAN_WEB_DATABASE"] = postgres
+    run = subprocess.run([sys.executable, "-c", RACE, name], cwd=project.BASE_DIR, env=env,
                          capture_output=True, text=True, check=False)
     assert run.stdout.split() == ["1"] * 10, run.stderr
 
