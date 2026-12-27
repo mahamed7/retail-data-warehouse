@@ -410,28 +410,37 @@ def kpis(row: Mapping[str, Any]) -> Payload:
     }
 
 
-def build_summary(rows: Sequence[Mapping[str, Any]]) -> Payload:
-    """Headline KPIs per period, plus growth of the latest year over the one before."""
+def complete_years(years: Sequence[int], first_sale: str, last_sale: str) -> list[int]:
+    """Years with sales from January to December. Comparing a part year with a full one misleads."""
+    return [
+        year for year in years
+        if first_sale[:7] <= f"{year}-01" and last_sale[:7] >= f"{year}-12"
+    ]
+
+
+def build_summary(rows: Sequence[Mapping[str, Any]], period: Mapping[str, Any]) -> Payload:
+    """Headline KPIs per period, plus growth of the latest full year over the one before."""
     periods = {str(row["period"]): kpis(row) for row in rows}
     years = sorted(p for p in periods if p != ALL_PERIODS)
     yoy: Payload | None = None
-    if len(years) >= 2:
-        prev, curr = periods[years[-2]], periods[years[-1]]
+    complete = complete_years([int(y) for y in years], period["period_start"] or "", period["period_end"] or "")
+    if len(complete) >= 2 and complete[-1] - complete[-2] == 1:
+        prev, curr = periods[str(complete[-2])], periods[str(complete[-1])]
         margin_change = (
             round(curr["margin_pct"] - prev["margin_pct"], 4)
             if curr["margin_pct"] is not None and prev["margin_pct"] is not None
             else None
         )
         yoy = {
-            "current_year": int(years[-1]),
-            "previous_year": int(years[-2]),
+            "current_year": complete[-1],
+            "previous_year": complete[-2],
             "revenue_growth": growth(curr["revenue"], prev["revenue"]),
             "orders_growth": growth(curr["completed_orders"], prev["completed_orders"]),
             "aov_growth": growth(curr["avg_order_value"], prev["avg_order_value"]),
             "margin_pct_change": margin_change,
         }
     ordered = {p: periods[p] for p in sorted(periods, key=period_sort_key)}
-    return {"years": [int(y) for y in years], "periods": ordered, "yoy": yoy}
+    return {"years": [int(y) for y in years], "complete_years": complete, "periods": ordered, "yoy": yoy}
 
 
 def build_monthly(rows: Sequence[Mapping[str, Any]]) -> Payload:
@@ -589,7 +598,7 @@ def build_payloads(
     if not results["quality"]:
         raise ValueError("quality query returned no row")
     return {
-        "summary": build_summary(results["summary"]),
+        "summary": build_summary(results["summary"], results["period"][0]),
         "monthly": build_monthly(results["monthly"]),
         "stores": build_stores(results["stores"], results["sparklines"]),
         "categories": build_categories(results["categories"]),

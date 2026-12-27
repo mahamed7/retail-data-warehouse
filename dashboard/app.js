@@ -295,6 +295,7 @@
     if (meta.demo !== false) return;
     const day = (iso) => new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
     document.title = `${meta.business} · Sales Dashboard`;
+    $("quality").closest("section").hidden = true; // about the demo's raw extract; a shop gets an import report
     $("brand-name").textContent = meta.business;
     $("page-heading").textContent = `${meta.business} sales dashboard`;
     $("subtitle").textContent = `Sales from ${day(meta.period_start)} to ${day(meta.period_end)}.`;
@@ -349,6 +350,15 @@
     }));
   }
 
+  /** The year before the selected one, if both are full years and so fair to compare. */
+  function comparableYear() {
+    if (state.year === ALL) return null;
+    const { complete_years: complete, periods } = state.data.summary;
+    const previous = Number(state.year) - 1;
+    if (!periods[String(previous)]) return null;
+    return !complete || (complete.includes(previous) && complete.includes(previous + 1)) ? String(previous) : null;
+  }
+
   function periodLabel() {
     if (state.year !== ALL) return state.year;
     const years = state.data.summary.years || [];
@@ -386,7 +396,7 @@
     const summary = state.data.summary;
     const k = summary.periods[state.year];
     if (!k) return;
-    const prevYear = state.year === ALL ? null : String(Number(state.year) - 1);
+    const prevYear = comparableYear();
     const p = prevYear ? summary.periods[prevYear] : null;
     const d = (key, opts) => (p ? delta(k[key], p[key], opts) : null);
     const cards = [
@@ -409,6 +419,10 @@
         id: "growth", num: yoy.revenue_growth, format: signedPct,
         foot: `Orders\u00a0${signedPct(yoy.orders_growth)} · AOV\u00a0${signedPct(yoy.aov_growth)}`,
       });
+    }
+    if (!yoy) {
+      cards.push({ id: "profit", label: "Gross profit", num: k.gross_margin, format: usdCompact, change: d("gross_margin"),
+        foot: "on products with a known cost" });
     }
     const [hero, ...rest] = cards.map((c) => kpiCard({ ...c, compareYear: prevYear }));
     $("hero-kpi").replaceChildren(hero);
@@ -923,9 +937,10 @@
 
   // ------------------------------------------------------------------ orchestration
   function renderFiltered() {
+    const previous = comparableYear();
     $("filter-note").textContent = state.year === ALL
-      ? "Revenue counts completed orders only. Amounts in USD."
-      : `Showing ${state.year}${state.data.summary.periods[String(Number(state.year) - 1)] ? `, compared with ${Number(state.year) - 1}` : ""}. Revenue counts completed orders only.`;
+      ? `Revenue counts completed orders only. Amounts in ${(state.data.meta || {}).currency || "USD"}.`
+      : `Showing ${state.year}${previous ? `, compared with ${previous}` : ""}. Revenue counts completed orders only.`;
     renderKpis();
     renderHeroChart();
     renderMonthly();

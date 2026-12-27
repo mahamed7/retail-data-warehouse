@@ -250,6 +250,15 @@ def test_shop_ids_never_collide() -> None:
     assert all(len(f"shop_{i}") <= 63 and i.replace("_", "").isalnum() and i.isascii() for i in ids)
 
 
+def test_growth_only_compares_full_years() -> None:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "dashboard"))
+    from export_data import complete_years
+
+    assert complete_years([2024, 2025], "2024-01-01", "2025-12-31") == [2024, 2025]
+    assert complete_years([2024, 2025, 2026], "2024-06-10", "2026-03-28") == [2025]
+    assert complete_years([2026], "2026-01-03", "2026-03-28") == []
+
+
 def test_real_shop_figures_cannot_go_in_the_public_folder() -> None:
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "dashboard"))
     import export_data
