@@ -23,11 +23,12 @@ import io
 import json
 import re
 import sys
+import zipfile
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
-from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -38,6 +39,13 @@ MAX_MONEY = Decimal("9999999999.99")  # numeric(12, 2) in the warehouse
 MAX_QUANTITY = Decimal("999999999.999")  # numeric(12, 3)
 EARLIEST_SALE = date(2000, 1, 1)
 HEADER_SEARCH_ROWS = 20
+
+# Used with --limit-size, for files from people we do not know. A real sales book is far smaller;
+# a small file made to fill the computer's memory is not.
+MAX_UNZIPPED_BYTES = 200 * 1024 * 1024
+MAX_ROWS = 300_000
+MAX_CELLS = 5_000_000
+MAX_CHARACTERS = 100_000_000
 
 # Column names shops use, in English and Somali. Compared in lower case, letters and digits only.
 SYNONYMS: dict[str, tuple[str, ...]] = {
@@ -110,30 +118,64 @@ class Sheet:
     rows: list[list[Any]]  # as in the file, so rows[0] is row 1
 
 
-def read_file(path: Path) -> list[Sheet]:
+def too_large(what: str) -> ImportProblem:
+    return ImportProblem(f"The file is too large: {what}. Delete empty rows and columns, or split it.")
+
+
+def read_file(path: Path, limit_size: bool = False) -> list[Sheet]:
     if not path.is_file():
         raise ImportProblem(f"The file {path} does not exist.")
     kind = path.suffix.lower()
     if kind in (".xlsx", ".xlsm"):
-        return read_excel(path)
+        return read_excel(path, limit_size)
     if kind == ".xls":
         raise ImportProblem("This is an old Excel file (.xls). Open it in Excel and save it as .xlsx or CSV.")
     if kind in (".csv", ".txt", ".tsv"):
-        return [Sheet(path.name, read_csv(path.read_bytes()))]
+        data = path.read_bytes()
+        if limit_size and data.count(b"\n") + data.count(b"\r") > 2 * MAX_ROWS:  # a line may end in both
+            raise too_large(f"it has more than {MAX_ROWS} rows")
+        try:
+            return [Sheet(path.name, read_csv(data))]
+        except (csv.Error, UnicodeError) as error:
+            raise ImportProblem(f"The CSV file could not be read ({error}). Is it damaged?") from error
     raise ImportProblem(f"Files ending in '{kind}' are not supported. Save the file as .xlsx or .csv.")
 
 
-def read_excel(path: Path) -> list[Sheet]:
+def read_excel(path: Path, limit_size: bool = False) -> list[Sheet]:
     from openpyxl import load_workbook  # only needed for Excel files
 
     try:
+        if limit_size:
+            with zipfile.ZipFile(path) as archive:  # Python never unpacks more than the size declared here
+                unzipped = sum(entry.file_size for entry in archive.infolist())
+            if unzipped > MAX_UNZIPPED_BYTES:
+                raise too_large("it is too big when unpacked")
         # Not read-only mode: that trusts the sheet size written in the file, which some
         # programs get wrong, and rows would go missing.
         book = load_workbook(path, data_only=True)
+    except ImportProblem:
+        raise
     except Exception as error:
         raise ImportProblem(f"Excel could not be read ({error}). Is it password protected or damaged?") from error
-    return [Sheet(sheet.title, [list(row) for row in sheet.iter_rows(values_only=True)])
-            for sheet in book.worksheets if sheet.sheet_state == "visible"]
+    visible = [sheet for sheet in book.worksheets if sheet.sheet_state == "visible"]
+    if limit_size:
+        check_sheets(visible)
+    return [Sheet(sheet.title, [list(row) for row in sheet.iter_rows(values_only=True)]) for sheet in visible]
+
+
+def check_sheets(sheets: Sequence[Any]) -> None:
+    """Refuse before the empty cells are filled in: one value in the last corner makes billions of them."""
+    cells = characters = 0
+    for sheet in sheets:
+        cells += sheet.max_row * sheet.max_column
+        if cells > MAX_CELLS:
+            raise too_large(f"the sheet '{sheet.title}' has {sheet.max_row} rows and {sheet.max_column} columns")
+    for sheet in sheets:
+        # Excel stores a repeated text once, so a small file can still hold an enormous amount of text.
+        characters += sum(len(value) for row in sheet.iter_rows(values_only=True) for value in row
+                          if isinstance(value, str))
+        if characters > MAX_CHARACTERS:
+            raise too_large("it has too much text")
 
 
 def decode(data: bytes) -> str:
@@ -511,6 +553,9 @@ def build(
         except RowProblem as problem:
             result.rejected.append((number, str(problem), list(row)))
             continue
+        except InvalidOperation:  # more digits than Decimal can round
+            result.rejected.append((number, "the amount is too large to be a real sale", list(row)))
+            continue
 
         store_name = text(cell(row, "store")) or shop
         store = stores.setdefault(store_name.casefold(), {
@@ -668,7 +713,7 @@ def run(args: argparse.Namespace) -> int:
     """Import one file as described by the parsed command line; returns the exit code."""
     rejected_path = args.out / "rejected_rows.csv"
     try:
-        result = build(read_file(args.file), args.shop, overrides=dict(args.map), sheet_name=args.sheet,
+        result = build(read_file(args.file, args.limit_size), args.shop, overrides=dict(args.map), sheet_name=args.sheet,
                        date_order=args.date_order, fill_down_dates=args.fill_down_dates, currency=args.currency)
     except ImportProblem as problem:
         print(f"Import stopped: {problem}", file=sys.stderr)
@@ -715,6 +760,8 @@ def add_import_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--date-order", choices=("dmy", "mdy"), help="how to read 03/04/2025 (default: worked out from the file)")
     parser.add_argument("--fill-down-dates", action="store_true", help="an empty date means the same day as the row above")
     parser.add_argument("--skip-bad-rows", action="store_true", help="import the good rows and leave the rest out")
+    parser.add_argument("--limit-size", action="store_true",
+                        help="refuse a file that is unreasonably large when opened; the web app sets it")
 
 
 def main(argv: Sequence[str] | None = None) -> int:

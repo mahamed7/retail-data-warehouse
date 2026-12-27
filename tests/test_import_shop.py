@@ -188,6 +188,38 @@ def test_unusable_files(tmp_path, name, message) -> None:
         shop.read_file(tmp_path / name)
 
 
+def test_oversized_files_are_refused_only_when_asked(tmp_path, monkeypatch) -> None:
+    from openpyxl import Workbook
+
+    book = Workbook()
+    book.active.append(HEAD)
+    book.active.append(["2026-01-05", "Milk", 1, 2])
+    book.save(tmp_path / "small.xlsx")
+    book.active.cell(row=1_048_576, column=16_384, value="x")  # billions of empty cells once filled in
+    book.save(tmp_path / "corner.xlsx")
+    (tmp_path / "long.csv").write_text("Date,Product,Qty,Price\n" * 30)
+    assert len(shop.read_file(tmp_path / "small.xlsx", limit_size=True)[0].rows) == 2
+    with pytest.raises(shop.ImportProblem, match="too large: the sheet"):
+        shop.read_file(tmp_path / "corner.xlsx", limit_size=True)
+    monkeypatch.setattr(shop, "MAX_ROWS", 10)
+    with pytest.raises(shop.ImportProblem, match="more than 10 rows"):
+        shop.read_file(tmp_path / "long.csv", limit_size=True)
+    assert len(shop.read_file(tmp_path / "long.csv")[0].rows) == 30
+    monkeypatch.setattr(shop, "MAX_CHARACTERS", 10)
+    with pytest.raises(shop.ImportProblem, match="too much text"):
+        shop.read_file(tmp_path / "small.xlsx", limit_size=True)
+    monkeypatch.setattr(shop, "MAX_UNZIPPED_BYTES", 10)
+    with pytest.raises(shop.ImportProblem, match="unpacked"):
+        shop.read_file(tmp_path / "small.xlsx", limit_size=True)
+
+
+def test_damaged_csv_and_absurd_numbers_are_explained(tmp_path) -> None:
+    (tmp_path / "a.csv").write_bytes(b'Date,Product\n2026-01-05,"' + b"x" * 200_000 + b'"\n')
+    with pytest.raises(shop.ImportProblem, match="CSV file could not be read"):
+        shop.read_file(tmp_path / "a.csv")
+    assert reasons(build(HEAD, ["2026-01-05", "Milk", "9" * 40, 2])) == ["the amount is too large to be a real sale"]
+
+
 # --- building ---------------------------------------------------------------------------
 
 
