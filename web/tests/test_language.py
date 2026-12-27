@@ -267,4 +267,4 @@ def test_somali_dates_put_the_day_first():
 
     from django.utils import formats, translation
     with translation.override("so"):
-        assert formats.date_format(date(2026, 12, 27), "DATE_FORMAT").startswith("27 ")
+        assert formats.date_format(date(2026, 12, 27), "DATE_FORMAT") == "27 Dis 2026"
