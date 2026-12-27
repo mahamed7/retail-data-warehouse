@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Choose your password" %}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{% translate "Choose your password" %}</h1>
+  <p>{% blocktranslate %}Your account will use {{ email }}.{% endblocktranslate %}</p>
+  <form method="post">{% csrf_token %}
+    {{ form.as_div }}
+    <button class="button" type="submit">{% translate "Create my account" %}</button>
+  </form>
+</section>
+{% endblock %}
