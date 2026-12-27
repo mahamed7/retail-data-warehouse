@@ -251,3 +251,20 @@ def test_dashboard_is_fully_translated():
         assert sorted(re.findall(r"\{\w+\}", english)) == sorted(re.findall(r"\{\w+\}", text)), english
     untranslated = re.findall(r'\b(?:text|label|title|foot|detail|sub): (?:"[^"]*[A-Za-z]{3}|`[^`$]*[A-Za-z]{3}).*', code)
     assert untranslated == [], "wrap these in t()"
+
+
+def test_the_dashboard_opens_in_the_reader_language(client, make_shop):
+    shop, owner = make_shop()
+    shop.site.mkdir(parents=True)
+    (shop.site / "index.html").write_text("page", encoding="utf-8")
+    client.force_login(owner)
+    client.post("/i18n/setlang/", {"language": "so"})
+    assert f"/shops/{shop.id}/dashboard/?lang=so".encode() in client.get(f"/shops/{shop.id}/").content
+
+
+def test_somali_dates_put_the_day_first():
+    from datetime import date
+
+    from django.utils import formats, translation
+    with translation.override("so"):
+        assert formats.date_format(date(2026, 12, 27), "DATE_FORMAT").startswith("27 ")

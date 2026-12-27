@@ -53,3 +53,5 @@ python -m http.server 8000
 
 Then open <http://localhost:8000>. Opening `index.html` straight from disk won't work,
 because browsers block `fetch` on `file://` pages.
+
+Add `?lang=so` to the address for Somali and `?lang=en` for English.

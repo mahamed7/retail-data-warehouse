@@ -57,6 +57,11 @@ class Upload(models.Model):
         return self.status in self.ACTIVE
 
     @property
+    def badge(self) -> str:
+        """The colour of its status on the page (core/app.css)."""
+        return {"queued": "waiting", "running": "working", "done": "done"}.get(self.status, "problem")
+
+    @property
     def can_leave_rows_out(self) -> bool:
         """Not once a newer file is on its way or on the dashboard: this one would replace it with older sales."""
         return (self.status == self.Status.NEEDS_FIXING and bool(self.file) and bool(self.report.get("rows_imported"))

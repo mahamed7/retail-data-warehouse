@@ -2,6 +2,7 @@
 {% load i18n importer %}
 {% block title %}{{ upload.get_status_display }}{% endblock %}
 {% block content %}
+{% get_current_language as LANGUAGE_CODE %}
 <p><a href="{% url 'uploads:list' shop.id %}">{% translate "Sales files" %}</a></p>
 <h1>{{ upload.get_status_display }}</h1>
 <p>{{ upload.original_name }} · {{ upload.created_at|date:"DATETIME_FORMAT" }}</p>
@@ -17,7 +18,7 @@
   {% if replaced %}<p>{% translate "A newer file has replaced this one on your dashboard." %}</p>
   {% else %}<p>{% translate "Your dashboard now shows this file." %}</p>{% endif %}
   {% url 'shops:dashboard' shop.id as dashboard_url %}{% if dashboard_url %}
-  <p><a class="button" href="{{ dashboard_url }}">{% translate "Open the dashboard" %}</a></p>{% endif %}
+  <p><a class="button" href="{{ dashboard_url }}?lang={{ LANGUAGE_CODE }}">{% translate "Open the dashboard" %}</a></p>{% endif %}
 </div>
 {% elif upload.status == "needs_fixing" %}
 <div class="card">
@@ -26,7 +27,7 @@
   {% if upload.can_leave_rows_out %}
   <p>{% translate "Or use only the good rows. The sales in the other rows will be missing from your dashboard." %}</p>
   <form method="post" action="{% url 'uploads:continue' shop.id upload.id %}">{% csrf_token %}
-    <button class="button" type="submit">{% translate "Leave these rows out and continue" %}</button>
+    <button class="button secondary" type="submit">{% translate "Leave these rows out and continue" %}</button>
   </form>
   {% endif %}
 </div>
