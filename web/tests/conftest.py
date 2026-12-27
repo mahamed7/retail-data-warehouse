@@ -8,6 +8,7 @@ def private_folders(settings, tmp_path):
     """No test may touch real shop data."""
     settings.SHOPS_DIR = tmp_path / "shops"
     settings.MEDIA_ROOT = tmp_path / "uploads"
+    settings.STATUS_DIR = tmp_path / "status"
 
 
 @pytest.fixture

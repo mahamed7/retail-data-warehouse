@@ -46,10 +46,13 @@ files for two shops through a real PostgreSQL (`tests/check_upload_end_to_end.py
 ## Before real shops use it
 
 - A Somali speaker must check the Somali. Doubtful words are marked "check with a Somali speaker" in the `.po` file.
-- Hosting: everything under "Hosting" below, backups, and alerts when the worker stops.
+- Hosting: a server, a web address, an email service and storage for backups. [deploy/](../deploy/README.md) has the
+  scripts for setup, backups and alerts.
 - Local rules on keeping customers' names and phone numbers.
 
 ## Hosting
+
+[deploy/](../deploy/README.md) does everything in this section. It is written down here for other ways of hosting.
 
 Without `DUKAAN_DEBUG`, the website and the import worker refuse to start until the required variables are set.
 `dukaan_web/settings.py` begins with the same list.
@@ -63,14 +66,16 @@ Without `DUKAAN_DEBUG`, the website and the import worker refuse to start until 
 | `DUKAAN_EMAIL_SECURITY`, `DUKAAN_EMAIL_PORT` | `starttls` (default, 587), `ssl` (465) or `none` (25) |
 | `DUKAAN_WEB_DATABASE` | The PostgreSQL database for accounts and uploads |
 | `DUKAAN_WEB_DATABASE_USER`, `DUKAAN_WEB_DATABASE_PASSWORD` | Its own user. Without them it uses `PGUSER` and `PGPASSWORD` |
+| `DUKAAN_ALERT_EMAIL`, `DUKAAN_HEARTBEAT_URL` | Who hears about problems, and an outside service that notices silence (`manage.py watch_service`) |
+| `DUKAAN_TRUST_X_REAL_IP` | `1` only behind a proxy that always overwrites `X-Real-IP` |
 | `DUKAAN_TRUST_X_FORWARDED_PROTO` | `1` only behind a proxy that always overwrites `X-Forwarded-Proto` |
 
 **The proxy in front**
 
 - It ends HTTPS, passes the original `Host` and overwrites `X-Forwarded-Proto`. Without the last variable above, the
   site then redirects to itself for ever.
-- `REMOTE_ADDR` must be the visitor's true address, set by the application server from what *your* proxy says. The app
-  ignores `X-Forwarded-For`. If every visitor seems to come from the proxy, they share one limit of 50 failed sign-ins.
+- `REMOTE_ADDR` must be the visitor's true address: from the application server, or from `X-Real-IP` with the variable
+  above. The app ignores `X-Forwarded-For`. If every visitor seems to come from the proxy, they share one limit of 50 failed sign-ins.
 - It must limit the size of requests: a little over 20 MB for `/shops/<id>/uploads/new/` and 100 KB elsewhere. The app
   checks the stated size too, but only the proxy can stop a request that is slow or lies about it.
 

@@ -198,7 +198,7 @@ a:hover { text-decoration-thickness: 2px; }
 .hero-chart text { fill: var(--hero-ink-2); font: 500 12px var(--font); }
 .hero-chart .peak { fill: var(--hero-ink); font-weight: 650; }
 .hero-cursor { opacity: 0; transition: opacity 0.15s; }
-.hero-chart:hover .hero-cursor { opacity: 1; }
+.hero-cursor.on { opacity: 1; }
 .hero-pulse { transform-box: fill-box; transform-origin: center; }
 .build-line { margin: 0; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.12); color: var(--hero-ink-2);
   font-size: 0.83rem; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }

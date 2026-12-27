@@ -675,6 +675,7 @@
 
     const cursorLine = s("line", { y1: top, y2: base, stroke: "var(--hero-ink-2)", "stroke-width": "1" });
     const cursorDot = s("circle", { r: "5", fill: "var(--hero-line)", stroke: "var(--hero)", "stroke-width": "2" });
+    const cursor = s("g", { class: "hero-cursor" }, cursorLine, cursorDot);
     const svg = s("svg", { viewBox: `0 0 ${w} ${hgt}`, role: "img",
       "aria-label": t("Monthly revenue, {start} to {end}. Peak {amount} in {month}. The monthly table below lists every value.", {
         start: monthLabel(months[first].month), end: monthLabel(months[last].month), amount: usd(months[peak].revenue), month: monthLabel(months[peak].month) }) },
@@ -691,8 +692,10 @@
       reducedMotion ? null : s("circle", { class: "hero-pulse", cx: x(peak), cy: y(months[peak].revenue), r: "4.5", fill: "var(--hero-line)", opacity: "0" }),
       text({ x: side, y: hgt - 6 }, monthLabel(months[0].month)),
       text({ x: w - side, y: hgt - 6, "text-anchor": "end" }, monthLabel(months[months.length - 1].month)),
-      s("g", { class: "hero-cursor" }, cursorLine, cursorDot));
+      cursor);
+    // Shown by the first move, not by :hover: scrolling can bring the chart under a mouse that rests.
     svg.addEventListener("pointermove", (e) => {
+      cursor.classList.add("on");
       const rect = svg.getBoundingClientRect();
       const i = Math.min(months.length - 1, Math.max(0, Math.round(((e.clientX - rect.left - side) / (w - 2 * side)) * (months.length - 1))));
       cursorLine.setAttribute("x1", x(i));
@@ -701,7 +704,7 @@
       cursorDot.setAttribute("cy", y(months[i].revenue));
       showTip([usd(months[i].revenue), monthLabel(months[i].month), t("{n} completed orders", { n: int(months[i].completed_orders) })], e.clientX, e.clientY);
     });
-    svg.addEventListener("pointerleave", hideTip);
+    svg.addEventListener("pointerleave", () => { cursor.classList.remove("on"); hideTip(); });
     box.replaceChildren(svg);
   }
 

@@ -5,6 +5,7 @@ import time
 from django.core.management.base import BaseCommand
 from django.db import DatabaseError, close_old_connections
 
+from core import health
 from uploads import imports
 
 PAUSE = 3  # seconds between looks at an empty queue
@@ -37,6 +38,7 @@ class Command(BaseCommand):
     def work(self, once: bool) -> bool:
         """One upload; False when none is waiting."""
         try:
+            health.beat()
             close_old_connections()
             imports.recover_abandoned()
             upload = imports.claim()

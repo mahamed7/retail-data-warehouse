@@ -1,0 +1,33 @@
+# Gets and renews the HTTPS certificate by itself. No access log: addresses contain sign-up and password links.
+{
+	admin off
+	skip_install_trust
+	email {$DUKAAN_ALERT_EMAIL}
+}
+
+{$DUKAAN_DOMAIN} {
+	encode gzip
+	header -Server
+
+	@upload path_regexp ^/shops/[^/]+/uploads/new/$
+	@other not path_regexp ^/shops/[^/]+/uploads/new/$
+	request_body @upload {
+		max_size 22MB
+	}
+	request_body @other {
+		max_size 200KB
+	}
+
+	handle_path /static/* {
+		root * /static
+		header Cache-Control "public, max-age=3600"
+		header X-Content-Type-Options nosniff
+		file_server
+	}
+	handle {
+		# Both headers replace whatever the visitor sent. X-Forwarded-Proto is replaced by default.
+		reverse_proxy 127.0.0.1:8000 {
+			header_up X-Real-IP {remote_host}
+		}
+	}
+}

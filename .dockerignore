@@ -1,0 +1,15 @@
+.git
+.github
+.claude
+**/__pycache__
+**/.pytest_cache
+**/.env
+.venv
+.venv-dbt
+data
+reports
+warehouse/target
+warehouse/logs
+web/tests
+tests
+orchestration
