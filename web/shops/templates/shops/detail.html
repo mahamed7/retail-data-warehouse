@@ -1,0 +1,7 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{{ shop.name }}{% endblock %}
+{% block content %}
+<h1>{{ shop.name }}</h1>
+<p><a class="button" href="{% url 'uploads:list' shop.id %}">{% translate "Sales files" %}</a></p>
+{% endblock %}

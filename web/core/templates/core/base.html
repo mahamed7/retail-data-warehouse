@@ -1,0 +1,28 @@
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}Dukaan{% endblock %} · Dukaan</title>
+  <link rel="stylesheet" href="{% static 'core/app.css' %}">
+</head>
+<body>
+  <a class="skip-link" href="#main">{% translate "Skip to content" %}</a>
+  <header class="topbar"><div class="wrap topbar-row">
+    <a class="brand" href="{% url 'core:home' %}">Dukaan</a>
+    <form class="language" action="{% url 'set_language' %}" method="post">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% get_available_languages as LANGUAGES %}
+      {% for code, name in LANGUAGES %}<button name="language" value="{{ code }}" lang="{{ code }}"{% if code == LANGUAGE_CODE %} aria-current="true"{% endif %}>{{ name }}</button>{% endfor %}
+    </form>
+    {% if user.is_authenticated %}
+    <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button class="link">{% translate "Sign out" %}</button></form>
+    {% endif %}
+  </div></header>
+  <main id="main" class="wrap">
+    {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -266,3 +266,14 @@ def test_real_shop_figures_cannot_go_in_the_public_folder() -> None:
     with pytest.raises(SystemExit):
         export_data.parse_args(["--business", "Hodan"])
     assert export_data.parse_args(["--business", "Hodan", "--out", "elsewhere"]).business == "Hodan"
+
+
+def test_web_app_ids_are_checked():
+    import argparse
+
+    import run_shop
+
+    assert run_shop.explicit_id("w_0a1b") == "w_0a1b"
+    for bad in ("", "../x", "A", "a-b", "a" * 51):
+        with pytest.raises(argparse.ArgumentTypeError):
+            run_shop.explicit_id(bad)

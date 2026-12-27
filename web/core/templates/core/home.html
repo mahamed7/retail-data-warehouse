@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Know how your shop is doing" %}{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>{% translate "Know how your shop is doing" %}</h1>
+  <p>{% translate "Upload your sales book from Excel and see what sells, when, and what you earn." %}</p>
+  <a class="button" href="{% url 'accounts:login' %}">{% translate "Sign in" %}</a>
+</section>
+{% endblock %}

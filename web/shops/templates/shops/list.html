@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Your shops" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Your shops" %}</h1>
+{% for shop in shops %}
+<a class="card" href="{% url 'shops:detail' shop.id %}">{{ shop.name }}</a>
+{% empty %}
+<p class="card">{% translate "You have no shops yet." %}</p>
+{% endfor %}
+{% endblock %}

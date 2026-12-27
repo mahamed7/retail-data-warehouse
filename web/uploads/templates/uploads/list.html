@@ -1,0 +1,11 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Sales files" %}{% endblock %}
+{% block content %}
+<h1>{% translate "Sales files" %}</h1>
+{% for upload in uploads %}
+<p class="card">{{ upload.original_name }}: {{ upload.get_status_display }}</p>
+{% empty %}
+<p class="card">{% translate "No files yet." %}</p>
+{% endfor %}
+{% endblock %}

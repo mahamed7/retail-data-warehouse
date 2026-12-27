@@ -391,12 +391,41 @@ jobs:
           test -z "$(git status --porcelain)"
 
   # ---------------------------------------------------------------------------
+  # Shop web app: accounts, private dashboards, uploads
+  # ---------------------------------------------------------------------------
+  web:
+    name: Web app - accounts and privacy tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: "**/requirements.txt"
+
+      - name: Install dependencies
+        run: pip install -r web/requirements.txt
+
+      - name: Tests
+        working-directory: web
+        run: pytest -q -n auto
+
+      - name: Models match their migrations
+        working-directory: web
+        env:
+          DUKAAN_DEBUG: "1"
+        run: python manage.py makemigrations --check --dry-run
+
+  # ---------------------------------------------------------------------------
   # Publish the dashboard and dbt docs to GitHub Pages, only from main and only
   # when every other job is green
   # ---------------------------------------------------------------------------
   deploy-pages:
     name: Publish dashboard to GitHub Pages
-    needs: [pipeline, daily-batches, dag-integrity, shop-import]
+    needs: [pipeline, daily-batches, dag-integrity, shop-import, web]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
