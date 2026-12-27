@@ -22,6 +22,7 @@
       {% for code, name in LANGUAGES %}<button name="language" value="{{ code }}" lang="{{ code }}"{% if code == LANGUAGE_CODE %} aria-current="true"{% endif %}>{{ name }}</button>{% endfor %}
     </form>
     {% if user.is_authenticated %}
+    <a class="link wide-only" href="{% url 'accounts:password_change' %}">{% translate "Change your password" %}</a>
     <form action="{% url 'accounts:logout' %}" method="post">{% csrf_token %}<button class="link">{% translate "Sign out" %}</button></form>
     {% endif %}
   </div></header>

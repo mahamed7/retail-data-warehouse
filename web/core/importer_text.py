@@ -38,10 +38,16 @@ MESSAGES = (
     _("This is an old Excel file (.xls). Open it in Excel and save it as .xlsx or CSV."),
     _("Files ending in '%(ending)s' are not supported. Save the file as .xlsx or .csv."),
     _("Excel could not be read (%(error)s). Is it password protected or damaged?"),
+    _("The CSV file could not be read (%(error)s). Is it damaged?"),
+    _("The file is too large: %(reason)s. Delete empty rows and columns, or split it."),
+    _("it has more than %(rows)s rows"),
+    _("it is too big when unpacked"),
+    _("it has too much text"),
+    _("the sheet '%(sheet)s' has %(rows)s rows and %(columns)s columns"),
     _("There is no sheet called '%(sheet)s'."),
-    ("Could not find a column for: %(columns)s. The file needs a heading row with a date, product, quantity, "
+    ("Could not find a column for: %(missing)s. The file needs a heading row with a date, product, quantity, "
      "and a price or total. If yours have other names, point to them, for example --map product=\"Item sold\".",
-     _("Could not find a column for: %(columns)s. The file needs a heading row with a date, product, quantity, "
+     _("Could not find a column for: %(missing)s. The file needs a heading row with a date, product, quantity, "
        "and a price or total. If yours have other names, change the headings in your file.")),
     _("No column is called '%(column)s' (chosen for %(field)s)."),
     ("The dates mix day/month/year (%(day_first)s rows) and month/day/year (%(month_first)s rows), so dates like "
@@ -88,6 +94,6 @@ def localise(message: str) -> str:
 def value_text(name: str, value: str) -> str:
     if name == "reason":
         return localise(value)
-    if name in ("label", "columns", "field"):
+    if name in ("label", "missing", "field"):
         return ", ".join(gettext(word) if word in WORDS else word for word in value.split(", "))
     return value

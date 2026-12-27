@@ -114,6 +114,7 @@
     "Sales from {start} to {end}.": "Iibka laga bilaabo {start} ilaa {end}.",
     "Private sales report for {shop}. Share it only with people who should see these figures.":
       "Warbixin iib oo gaar u ah {shop}. La wadaag oo keliya dadka ay tahay inay arkaan tirooyinkan.",
+    "Back to the shop": "Ku noqo dukaanka",
     "all time": "wakhtiga oo dhan",
     "up {n}": "kor u kac {n}",
     "down {n}": "hoos u dhac {n}",
@@ -515,7 +516,13 @@
     $("brand-name").textContent = shop;
     $("page-heading").textContent = t("{shop} sales dashboard", { shop });
     $("subtitle").textContent = t("Sales from {start} to {end}.", { start: day(meta.period_start), end: day(meta.period_end) });
-    $("footer").replaceChildren(h("p", { style: "margin:0", text: t("Private sales report for {shop}. Share it only with people who should see these figures.", { shop }) }));
+    $("footer").replaceChildren(h("p", { text: t("Private sales report for {shop}. Share it only with people who should see these figures.", { shop }) }));
+  }
+
+  /** The web app serves a shop's page at /shops/<id>/dashboard/; "../" leads nowhere from the public demo or a plain folder. */
+  function renderBackLink() {
+    if ((state.data.meta || {}).demo !== false || !/\/shops\/[0-9a-f-]{36}\/dashboard\/$/.test(window.location.pathname)) return;
+    $("page-heading").before(h("a", { class: "back", href: "../" }, h("span", { "aria-hidden": "true", text: "←" }), t("Back to the shop")));
   }
 
   // ------------------------------------------------------------------ filters
@@ -1177,6 +1184,7 @@
       state.data = Object.fromEntries(DATA_FILES.map((name, i) => [name, values[i]]));
       renderIdentity();
       setupLanguageSwitch();
+      renderBackLink();
       setupFilters();
       renderBuildLine();
       renderMonthlyTable();

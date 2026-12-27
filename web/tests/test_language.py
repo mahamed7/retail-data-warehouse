@@ -85,7 +85,7 @@ def test_sign_in_errors_are_in_somali(client, db):
     assert "Meeshan waa in la buuxiyaa." in page and "This field" not in page
     page = client.post("/account/login/", {"username": "a@example.com", "password": "wrong"},
                        headers={"accept-language": "so"}).content.decode()
-    assert "Fadlan geli ciwaanka iimaylka" in page and "Please enter" not in page
+    assert "Iimaylka ama furaha sirta ah ayaa khalad ah." in page and "not right" not in page
 
 
 def test_password_rules_are_in_somali(somali, db):
@@ -152,7 +152,7 @@ def importer_messages() -> set[str]:
         if not isinstance(node, ast.Call):
             continue
         to_stderr = any(keyword.arg == "file" for keyword in node.keywords)
-        if getattr(node.func, "id", "") in ("RowProblem", "ImportProblem", "warn") or (
+        if getattr(node.func, "id", "") in ("RowProblem", "ImportProblem", "too_large", "warn") or (
                 getattr(node.func, "id", "") == "print" and to_stderr):
             found.update(texts(node.args[0]))
     # The reason after this prefix is a message too; when it is a value, it is one of the others.
@@ -232,6 +232,14 @@ def used_in_dashboard(code: str) -> set[str]:
 
     Page().feed((DASHBOARD / "index.html").read_text(encoding="utf-8"))
     return used - {"Dukaan Retail", "2025 vs 2024"}  # the demo's name; replaced as soon as the data is read
+
+
+def test_dashboard_allows_a_strict_content_policy():
+    """web/shops/dashboard.py serves it with one: no style="..." in the page, and Chart.js only as we know it."""
+    page = (DASHBOARD / "index.html").read_text(encoding="utf-8")
+    assert " style=" not in page
+    chart = re.search(r'<script src="https://cdnjs[^>]*>', page)[0]
+    assert 'integrity="sha512-' in chart and 'crossorigin="anonymous"' in chart
 
 
 def test_dashboard_is_fully_translated():

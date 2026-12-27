@@ -2,14 +2,13 @@
 {% load i18n %}
 {% block title %}{% translate "Know how your shop is doing" %}{% endblock %}
 {% block content %}
-{% url 'accounts:signup' as signup_url %}
 <section class="hero">
   <div class="hero-copy">
     <h1>{% translate "Know how your shop is doing" %}</h1>
     <p>{% translate "Upload your sales book from Excel and see what sells, when, and what you earn." %}</p>
     <div class="actions">
-      {% if signup_url %}<a class="button" href="{{ signup_url }}">{% translate "Create your account" %}</a>{% endif %}
-      <a class="button{% if signup_url %} secondary{% endif %}" href="{% url 'accounts:login' %}">{% translate "Sign in" %}</a>
+      <a class="button" href="{% url 'accounts:sign_up' %}">{% translate "Create an account" %}</a>
+      <a class="button secondary" href="{% url 'accounts:login' %}">{% translate "Sign in" %}</a>
     </div>
   </div>
   <svg class="hero-art" viewBox="0 0 320 180" fill="none" aria-hidden="true">

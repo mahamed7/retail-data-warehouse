@@ -39,9 +39,6 @@ msgid "Upload your sales book from Excel and see what sells, when, and what you 
 msgstr ""
 "Soo geli buuggaaga iibka ee Excel-ka, kadibna arag waxa iibsama, goorta ay iibsamaan iyo inta aad ka hesho."
 
-msgid "Create your account"
-msgstr "Samayso akoonkaaga"
-
 msgid "How it works"
 msgstr "Sida uu u shaqeeyo"
 
@@ -116,6 +113,432 @@ msgstr "Lama isticmaali karin"
 # check with a Somali speaker
 msgid "Dashboard updated"
 msgstr "Warbixinta waa la cusboonaysiiyay"
+
+msgid "Create an account"
+msgstr "Samayso akoon"
+
+msgid "Email address"
+msgstr "Ciwaanka iimaylka"
+
+msgid "The email or password is not right. Check both and try again."
+msgstr "Iimaylka ama furaha sirta ah ayaa khalad ah. Labadaba hubi oo mar kale isku day."
+
+msgid "Too many tries. Wait 15 minutes and try again, or choose a new password."
+msgstr "Marar badan ayaad isku dayday. Sug 15 daqiiqo oo mar kale isku day, ama dooro fure sir ah oo cusub."
+
+msgid "You already have a Dukaan account"
+msgstr "Hore ayaad u lahayd akoon Dukaan"
+
+msgid ""
+"Someone, probably you, tried to create an account with this email address. You already have one, so just "
+"sign in:"
+msgstr ""
+"Qof, laga yaabo inuu adiga yahay, ayaa isku dayay inuu akoon ku samaysto iimaylkan. Hore ayaad akoon u "
+"lahayd, markaa kaliya soo gal:"
+
+msgid "Forgot your password? You can choose a new one from the same page."
+msgstr "Ma ilowday furaha sirta ah? Isla boggaas ayaad mid cusub ka dooran kartaa."
+
+msgid "No Dukaan account for this email"
+msgstr "Iimaylkan akoon Dukaan ma laha"
+
+msgid ""
+"Someone, probably you, asked for a new password. There is no account we can open with this email address. "
+"Try your other address, or create an account:"
+msgstr ""
+"Qof, laga yaabo inuu adiga yahay, ayaa codsaday fure sir ah oo cusub. Ma jiro akoon aan ku furi karno "
+"iimaylkan. Isku day iimaylkaaga kale, ama samayso akoon:"
+
+msgid "If you did not ask for this, ignore this email."
+msgstr "Haddii aanad tan codsan, iska dhaaf iimaylkan."
+
+msgid "Choose a new Dukaan password"
+msgstr "Dooro furaha sirta ah ee cusub ee Dukaan"
+
+msgid "Open this link to choose a new password. It works once, for one day."
+msgstr "Fur xidhiidhkan si aad u doorato fure sir ah oo cusub. Hal mar ayuu shaqaynayaa, muddo hal maalin ah."
+
+msgid "If you did not ask for this, ignore this email. Your password stays the same."
+msgstr "Haddii aanad tan codsan, iska dhaaf iimaylkan. Furahaaga sirta ah waxba iskama beddelayaan."
+
+msgid "Finish your Dukaan account"
+msgstr "Dhammaystir akoonkaaga Dukaan"
+
+msgid "Open this link to choose your password. It works for one day."
+msgstr "Fur xidhiidhkan si aad u doorato furahaaga sirta ah. Wuxuu shaqaynayaa hal maalin."
+
+msgid "If you did not ask for this, ignore this email. No account will be made."
+msgstr "Haddii aanad tan codsan, iska dhaaf iimaylkan. Akoon lama samayn doono."
+
+# check with a Somali speaker
+msgid "This link no longer works"
+msgstr "Xidhiidhkani ma shaqaynayo hadda"
+
+msgid "The link is too old or was not copied completely."
+msgstr "Xidhiidhku waa duugoobay ama si buuxda looma koobiyayn."
+
+msgid "The link is too old or was already used."
+msgstr "Xidhiidhku waa duugoobay ama hore ayaa loo isticmaalay."
+
+msgid "Get a new link"
+msgstr "Hel xidhiidh cusub"
+
+msgid "Forgot your password?"
+msgstr "Ma ilowday furaha sirta ah?"
+
+msgid "Change your password"
+msgstr "Beddel furahaaga sirta ah"
+
+msgid "Save the new password"
+msgstr "Kaydi furaha sirta ah ee cusub"
+
+msgid "Choose a new password"
+msgstr "Dooro fure sir ah oo cusub"
+
+msgid "Choose your password"
+msgstr "Dooro furahaaga sirta ah"
+
+msgid "Type your email address and we will send you a link."
+msgstr "Qor iimaylkaaga, waxaan kuu soo diri doonnaa xidhiidh."
+
+msgid "Send me the link"
+msgstr "Ii soo dir xidhiidhka"
+
+msgid "Check your email"
+msgstr "Eeg iimaylkaaga"
+
+msgid ""
+"We sent you an email with the next step. It can take a few minutes. If it does not come, look in the spam "
+"folder."
+msgstr ""
+"Waxaan kuu dirnay iimayl sheegaya tallaabada xigta. Dhawr daqiiqo ayay qaadan kartaa. Haddii uusan iman, ka "
+"eeg galka spam-ka."
+
+msgid "We will send you an email with a link. Open it to choose your password."
+msgstr "Waxaan kuu soo diri doonnaa iimayl leh xidhiidh. Fur si aad u doorato furahaaga sirta ah."
+
+msgid "I already have an account"
+msgstr "Hore ayaan akoon u lahaa"
+
+msgid "Your account will use %(email)s."
+msgstr "Akoonkaagu wuxuu isticmaali doonaa %(email)s."
+
+msgid "Create my account"
+msgstr "Samee akoonkayga"
+
+msgid "Your new password is saved. Sign in with it now."
+msgstr "Furahaaga sirta ah ee cusub waa la kaydiyay. Hadda ku soo gal."
+
+# check with a Somali speaker
+msgid "Your new password is saved. Other devices have been signed out."
+msgstr "Furahaaga sirta ah ee cusub waa la kaydiyay. Qalabka kale waa laga saaray akoonka."
+
+msgid "This account is already made. Sign in to continue."
+msgstr "Akoonkan hore ayaa loo sameeyay. Soo gal si aad u sii waddo."
+
+msgid "Your account is ready."
+msgstr "Akoonkaagu waa diyaar."
+
+msgid "US dollars (USD)"
+msgstr "Doolarka Maraykanka (USD)"
+
+msgid "Somaliland shillings (SLSH)"
+msgstr "Shilinka Somaliland (SLSH)"
+
+msgid "Ethiopian birr (ETB)"
+msgstr "Birta Itoobiya (ETB)"
+
+msgid "Djibouti francs (DJF)"
+msgstr "Faranka Jabuuti (DJF)"
+
+msgid "Currency"
+msgstr "Nooca lacagta"
+
+msgid "The money your sales book is written in."
+msgstr "Lacagta uu ku qoran yahay buuggaaga iibku."
+
+msgid "Staff can add sales files and see the dashboard. Owners can also change the shop and its people."
+msgstr ""
+"Shaqaaluhu waxay soo gelin karaan faylasha iibka oo ay arki karaan warbixinta. Milkiilayaashu waxay sidoo "
+"kale beddeli karaan dukaanka iyo dadka ku jira."
+
+msgid "The name cannot start with a dash."
+msgstr "Magacu kuma bilaaban karo jiitin (-)."
+
+msgid "Add a shop"
+msgstr "Ku dar dukaan"
+
+msgid "Save"
+msgstr "Kaydi"
+
+# check with a Somali speaker
+msgid "See the dashboard"
+msgstr "Arag warbixinta"
+
+msgid "There is no dashboard yet. Add your first sales file and we will make one."
+msgstr "Weli warbixin ma jirto. Soo geli faylkaaga iibka ee ugu horreeya, annaga ayaa mid kuu samayn doonna."
+
+msgid "Upload your first file"
+msgstr "Soo geli faylkaaga ugu horreeya"
+
+msgid "People who can see this shop"
+msgstr "Dadka arki kara dukaankan"
+
+msgid "Change the shop name"
+msgstr "Beddel magaca dukaanka"
+
+msgid "All your shops"
+msgstr "Dhammaan dukaamadaada"
+
+msgid "The dashboard shows the new name after your next sales file."
+msgstr "Warbixintu waxay muujin doontaa magaca cusub marka aad soo geliso faylka iibka ee xiga."
+
+msgid "Back to the shop"
+msgstr "Ku noqo dukaanka"
+
+msgid "Join %(shop)s?"
+msgstr "Ma ku biiraysaa %(shop)s?"
+
+msgid "%(email)s invited you. Your role: %(role)s."
+msgstr "%(email)s ayaa ku casuumay. Doorkaagu waa: %(role)s."
+
+msgid "Join"
+msgstr "Ku biir"
+
+msgid "No, thank you"
+msgstr "Maya, mahadsanid"
+
+# check with a Somali speaker
+msgid "Role"
+msgstr "Doorka"
+
+msgid "Save the role"
+msgstr "Kaydi doorka"
+
+msgid "Remove from the shop"
+msgstr "Ka saar dukaanka"
+
+msgid "Invited, has not answered yet. Role: %(role)s."
+msgstr "Waa la casuumay, weli kama jawaabin. Doorka: %(role)s."
+
+msgid "Cancel the invitation"
+msgstr "Jooji casuumaadda"
+
+msgid "Invite someone"
+msgstr "Casuun qof"
+
+msgid ""
+"We do not send a message, so tell them yourself. They sign in with this email address and choose to join."
+msgstr ""
+"Annagu fariin ma dirno, markaa adigu u sheeg. Waxay ku soo galayaan iimaylkan, kadibna waxay dooranayaan "
+"inay ku biiraan."
+
+msgid "Invite"
+msgstr "Casuun"
+
+msgid "The change is saved."
+msgstr "Isbeddelka waa la kaydiyay."
+
+msgid "A shop needs at least one owner. Make someone else an owner first."
+msgstr "Dukaanku wuxuu u baahan yahay ugu yaraan hal milkiile. Marka hore qof kale milkiile ka dhig."
+
+msgid "The invitation is cancelled."
+msgstr "Casuumaadda waa la joojiyay."
+
+msgid "The new name is saved."
+msgstr "Magaca cusub waa la kaydiyay."
+
+msgid "Choose owner or staff."
+msgstr "Dooro milkiile ama shaqaale."
+
+msgid "%(email)s can no longer see this shop."
+msgstr "%(email)s hadda ma arki karo dukaankan."
+
+msgid "This person is already in the shop."
+msgstr "Qofkan hore ayuu ugu jiray dukaanka."
+
+msgid "Invitation saved. Tell %(email)s to sign in with that address and accept it."
+msgstr "Casuumaadda waa la kaydiyay. U sheeg %(email)s inuu iimaylkaas ku soo galo oo uu aqbalo."
+
+msgid "This is not a file we can read. Open it in Excel and save it as .xlsx or .csv."
+msgstr "Faylkan ma akhriyi karno. Ku fur Excel, kadibna u kaydi .xlsx ama .csv."
+
+msgid ""
+"This is an old Excel file, or one protected with a password. Open it in Excel, remove the password, and save"
+" it as .xlsx or .csv."
+msgstr ""
+"Kani waa fayl Excel oo duug ah, ama mid fure sir ah leh. Ku fur Excel, ka saar furaha sirta ah, kadibna u "
+"kaydi .xlsx ama .csv."
+
+msgid "The file is too big. The limit is %(size)s MB."
+msgstr "Faylku aad buu u weyn yahay. Inta ugu badan waa %(size)s MB."
+
+msgid "Your sales file"
+msgstr "Faylkaaga iibka"
+
+msgid "Excel (.xlsx) or .csv"
+msgstr "Excel (.xlsx) ama .csv"
+
+msgid "How are dates written in the file?"
+msgstr "Sidee taariikhuhu ugu qoran yihiin faylka?"
+
+msgid "Where the date is empty, it is the same as the row above"
+msgstr "Meesha taariikhdu ka madhan tahay, waa la mid safka ka sarreeya"
+
+msgid "Work it out from the file"
+msgstr "Faylka ka garo"
+
+msgid "Day first, like 31/12/2025"
+msgstr "Maalinta marka hore, sida 31/12/2025"
+
+msgid "Month first, like 12/31/2025"
+msgstr "Bisha marka hore, sida 12/31/2025"
+
+msgid ""
+"Something went wrong on our side, not in your file. Your dashboard was not updated. Please try again later."
+msgstr ""
+"Khalad ayaa dhinacayaga ka dhacay, ee maaha faylkaaga. Warbixintaada lama cusboonaysiin. Fadlan mar dambe "
+"isku day."
+
+msgid "Reading this file took too long, so we stopped. Try a smaller file, or one sheet at a time."
+msgstr ""
+"Akhrinta faylkan wakhti badan ayay qaadatay, markaa waan joojinnay. Isku day fayl ka yar, ama hal xaashi "
+"markiiba."
+
+# check with a Somali speaker
+msgid ""
+"We could not find a column for: %(detail)s. The file needs a row of headings with a date, a product, a "
+"quantity, and a price or a total. Rename the headings in your file and upload it again."
+msgstr ""
+"Ma helin tiirka: %(detail)s. Faylku wuxuu u baahan yahay saf cinwaanno ah oo leh taariikhda, alaabta, "
+"tirada, iyo qiimaha ama wadarta. Beddel cinwaannada faylkaaga oo mar kale soo geli."
+
+msgid ""
+"Some dates are written day first and others month first. Write them all the same way, or choose how your "
+"dates are written when you upload the file."
+msgstr ""
+"Taariikhaha qaar maalinta ayaa hor marta, qaarna bisha. Dhammaantood si isku mid ah u qor, ama dooro sida ay"
+" u qoran yihiin marka aad faylka soo gelinayso."
+
+msgid "The file has amounts in more than one currency (%(detail)s). Upload one currency at a time."
+msgstr "Faylka waxaa ku jira in ka badan hal nooc oo lacag ah (%(detail)s). Markiiba soo geli hal nooc."
+
+msgid "The amounts in the file are in %(detail)s, but this is not the currency set for your shop."
+msgstr "Lacagaha faylku waa %(detail)s, laakiin taasi maaha nooca lacagta ee dukaankaaga loo dejiyay."
+
+msgid ""
+"The file is too large when opened. Delete empty rows and columns after your sales, or remove sheets you do "
+"not need."
+msgstr ""
+"Faylku aad buu u weyn yahay marka la furo. Tirtir safafka iyo tiirarka madhan ee iibka ka dambeeya, ama ka "
+"saar xaashiyaha aanad u baahnayn."
+
+msgid ""
+"The file could not be opened. It may be damaged or protected with a password. Open it on your computer, save"
+" it again as .xlsx or .csv, and upload it."
+msgstr ""
+"Faylka lama furi karin. Waxaa laga yaabaa inuu xumaaday ama fure sir ah leeyahay. Ku fur kombiyuutarkaaga, "
+"mar kale u kaydi .xlsx ama .csv, kadibna soo geli."
+
+msgid "We found no sales we could use in this file."
+msgstr "Faylkan kama helin iib aan isticmaali karno."
+
+msgid "Upload a sales file"
+msgstr "Soo geli faylka iibka"
+
+msgid "One row for each product sold, with headings for the date, product, quantity, and price or total."
+msgstr ""
+"Hal saf alaab kasta oo la iibiyay, oo leh cinwaannada taariikhda, alaabta, tirada, iyo qiimaha ama wadarta."
+
+msgid "Upload your full sales list each time. The new file replaces the one before."
+msgstr "Mar kasta soo geli liiska iibka oo dhammaystiran. Faylka cusub ayaa beddelaya kii hore."
+
+msgid "Amounts are read as %(currency)s."
+msgstr "Lacagaha waxaa loo akhrinayaa %(currency)s ahaan."
+
+msgid "Upload"
+msgstr "Soo geli"
+
+msgid "Your file is safe with us. Reading it takes about a minute, sometimes longer when others are waiting."
+msgstr ""
+"Faylkaagu waa ammaan. Akhrintiisu waxay qaadataa ilaa hal daqiiqo, mararka qaarna ka badan marka dad kale "
+"sugayaan."
+
+msgid "This page refreshes by itself. You can also close it and come back later."
+msgstr "Boggani isaga ayaa is cusboonaysiinaya. Waad xidhi kartaa oo mar dambe ku soo noqon kartaa."
+
+msgid "Check again"
+msgstr "Mar kale eeg"
+
+msgid "A newer file has replaced this one on your dashboard."
+msgstr "Fayl ka cusub ayaa kan kaga beddelay warbixintaada."
+
+msgid "Your dashboard now shows this file."
+msgstr "Warbixintaadu hadda waxay muujinaysaa faylkan."
+
+msgid "Open the dashboard"
+msgstr "Fur warbixinta"
+
+msgid ""
+"Some rows could not be understood, so your dashboard was not changed. Fix them in your file and upload it "
+"again."
+msgstr ""
+"Safafka qaar lama fahmi karin, markaa warbixintaada waxba lagama beddelin. Ku sax faylkaaga oo mar kale soo "
+"geli."
+
+msgid "Upload the fixed file"
+msgstr "Soo geli faylka la saxay"
+
+msgid "Or use only the good rows. The sales in the other rows will be missing from your dashboard."
+msgstr "Ama isticmaal safafka saxda ah oo keliya. Iibka ku jira safafka kale kama muuqan doono warbixintaada."
+
+msgid "Leave these rows out and continue"
+msgstr "Ka tag safafkan oo sii wad"
+
+msgid "What we read"
+msgstr "Waxa aan akhrinnay"
+
+msgid "Rows in the file"
+msgstr "Safafka faylka ku jira"
+
+msgid "Rows we could use"
+msgstr "Safafka aan isticmaali karnay"
+
+msgid "Orders"
+msgstr "Dalabyo"
+
+msgid "Period"
+msgstr "Muddada"
+
+# check with a Somali speaker
+msgid "Revenue"
+msgstr "Dakhliga"
+
+msgid "Good to know"
+msgstr "Waxa mudan inaad ogaato"
+
+msgid "Rows left out"
+msgstr "Safafka laga tagay"
+
+msgid "Rows to fix"
+msgstr "Safafka u baahan in la saxo"
+
+msgid "Row %(row)s"
+msgstr "Safka %(row)s"
+
+msgid "And %(number)s more row."
+msgid_plural "And %(number)s more rows."
+msgstr[0] "Iyo %(number)s saf oo kale."
+msgstr[1] "Iyo %(number)s saf oo kale."
+
+msgid "Download these rows for Excel"
+msgstr "Soo degso safafkan oo Excel ah"
+
+msgid "This file cannot be continued now. Look at your newest file, or upload it again."
+msgstr "Faylkan hadda lama sii wadi karo. Eeg faylkaaga ugu cusub, ama mar kale soo geli."
+
+msgid "%(count)s files are already waiting. Try again when they are finished."
+msgstr "%(count)s fayl ayaa hore u sugaya. Mar kale isku day marka ay dhammaadaan."
 
 msgid "%(label)s '%(value)s' is not a number"
 msgstr "%(label)s: '%(value)s' maaha tiro"
@@ -203,15 +626,33 @@ msgstr "Faylasha ku dhammaada '%(ending)s' lama aqbalo. Faylka u kaydi .xlsx ama
 msgid "Excel could not be read (%(error)s). Is it password protected or damaged?"
 msgstr "Faylka Excel lama akhriyi karin (%(error)s). Ma leeyahay furaha sirta ah mise wuu xumaaday?"
 
+msgid "The CSV file could not be read (%(error)s). Is it damaged?"
+msgstr "Faylka CSV lama akhriyi karin (%(error)s). Ma xumaaday?"
+
+msgid "The file is too large: %(reason)s. Delete empty rows and columns, or split it."
+msgstr "Faylku aad buu u weyn yahay: %(reason)s. Tirtir safafka iyo tiirarka madhan, ama kala qaybi."
+
+msgid "it has more than %(rows)s rows"
+msgstr "wuxuu leeyahay in ka badan %(rows)s saf"
+
+msgid "it is too big when unpacked"
+msgstr "aad buu u weyn yahay marka la furo"
+
+msgid "it has too much text"
+msgstr "qoraal aad u badan ayaa ku jira"
+
+msgid "the sheet '%(sheet)s' has %(rows)s rows and %(columns)s columns"
+msgstr "xaashida '%(sheet)s' waxay leedahay %(rows)s saf iyo %(columns)s tiir"
+
 msgid "There is no sheet called '%(sheet)s'."
 msgstr "Ma jirto xaashi la yidhaahdo '%(sheet)s'."
 
 # check with a Somali speaker
 msgid ""
-"Could not find a column for: %(columns)s. The file needs a heading row with a date, product, quantity, and a"
+"Could not find a column for: %(missing)s. The file needs a heading row with a date, product, quantity, and a"
 " price or total. If yours have other names, change the headings in your file."
 msgstr ""
-"Lama helin tiirka: %(columns)s. Faylku wuxuu u baahan yahay saf cinwaanno ah oo leh taariikhda, alaabta, "
+"Lama helin tiirka: %(missing)s. Faylku wuxuu u baahan yahay saf cinwaanno ah oo leh taariikhda, alaabta, "
 "tirada, iyo qiimaha ama wadarta. Haddii kuwaagu magacyo kale leeyihiin, ka beddel cinwaannada faylkaaga."
 
 msgid "No column is called '%(column)s' (chosen for %(field)s)."

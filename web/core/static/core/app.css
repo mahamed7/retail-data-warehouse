@@ -123,8 +123,8 @@ main.wrap { padding-block: 24px 56px; }
 .card > :last-child { margin-bottom: 0; }
 .narrow { max-width: 440px; margin-inline: auto; }
 /* A card that is itself a link, such as one shop in the list. */
-a.card { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; color: var(--ink); font-weight: 650; text-decoration: none; transition: border-color 0.2s, transform 0.3s var(--ease); }
-a.card::after { content: ""; flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); transition: translate 0.3s var(--ease); }
+a.card { position: relative; min-height: 64px; padding-right: 48px; color: var(--ink); text-decoration: none; transition: border-color 0.2s, transform 0.3s var(--ease); }
+a.card::after { content: ""; position: absolute; top: calc(50% - 5px); right: 24px; width: 9px; height: 9px; border: solid var(--muted); border-width: 2px 2px 0 0; transform: rotate(45deg); transition: translate 0.3s var(--ease); }
 a.card:hover { border-color: var(--accent); }
 a.card:hover::after { translate: 4px 0; }
 a.card:active { transform: scale(0.99); }
@@ -140,7 +140,13 @@ a.card:active { transform: scale(0.99); }
 .language button:hover { color: var(--ink); }
 .language [aria-current] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--border), 0 2px 6px rgba(15, 26, 26, 0.08); }
 /* On a phone only the other language is offered; the page itself shows the current one. */
-@media (max-width: 520px) { .language [aria-current] { display: none; } }
+@media (max-width: 520px) {
+  .language { padding: 0; background: none; }
+  .language [aria-current] { display: none; }
+}
+
+/* The list of shops has the same link, so a phone's narrow bar can do without it. */
+@media (max-width: 720px) { .wide-only { display: none !important; } }
 
 /* ---------------------------------------------------------------- buttons */
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 10px 22px; border: 1px solid transparent; border-radius: 14px;
@@ -159,12 +165,18 @@ a.card:active { transform: scale(0.99); }
 .topbar .link:hover { color: var(--ink); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 20px; }
 .actions form { display: contents; }
+.card > .button { margin: 4px 6px 4px 0; }
+/* A link that is a line of its own is easy to tap. */
+p > a:only-child:not(.button) { display: inline-flex; align-items: center; min-height: 44px; }
+main p:has(> a:only-child:not(.button)) { margin-block: 4px; }
 @media (max-width: 420px) { .actions .button { flex: 1 1 100%; } }
 
 /* ---------------------------------------------------------------- forms */
 /* Written for what Django's form.as_div puts out, so a plain {{ form.as_div }} needs no classes. */
 form > div, form > fieldset, form > .button { margin-top: 20px; }
 form > div:first-of-type { margin-top: 0; }
+form + form { margin-top: 12px; }
+form + form > .button { margin-top: 0; }
 label, legend { display: block; margin: 0 0 6px; font-weight: 600; }
 fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 /* 16px text: anything smaller makes a phone zoom in when the field is tapped. */
@@ -215,6 +227,14 @@ thead th { color: var(--muted); font-size: 0.85rem; font-weight: 600; border-bot
 tbody tr:last-child > * { border-bottom: 0; }
 td { overflow-wrap: anywhere; }
 .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow-wrap: break-word; margin: 0; }
+dt, dd { margin: 0; padding: 10px 0; border-bottom: 1px solid var(--grid); }
+dt { color: var(--muted); }
+dl + h3 { margin-top: 24px; }
+dd { padding-left: 16px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.card ul:not([class]) { margin: 12px 0; padding: 0; list-style: none; }
+.card ul:not([class]) li { padding: 10px 0; border-bottom: 1px solid var(--grid); }
+
 /* On a phone each row of table.stack becomes a block; data-label="..." on a cell repeats its heading. */
 @media (max-width: 560px) {
   .stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
