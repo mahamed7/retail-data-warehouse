@@ -1212,3 +1212,12 @@ msgid "%(size)d byte"
 msgid_plural "%(size)d bytes"
 msgstr[0] "%(size)d byte"
 msgstr[1] "%(size)d byte"
+
+#. check with a Somali speaker
+msgid "That is too much to send to this page. Go back and try again."
+msgstr "Waxaad boggan u soo dirtay wax ka badan inta uu qaadi karo. Dib u noqo oo mar kale isku day."
+
+#. check with a Somali speaker
+#, python-format
+msgid "You already have %(count)s shops, and that is the most one person can have."
+msgstr "Waxaad hore u leedahay %(count)s dukaan, waana inta ugu badan ee hal qof yeelan karo."
