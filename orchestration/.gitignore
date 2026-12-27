@@ -1,2 +1,6 @@
-# Task and scheduler logs from the local Airflow stack (docker-compose.airflow.yml)
-logs/
+# Task and scheduler logs from the local Airflow stack (docker-compose.airflow.yml).
+# The empty folder is committed: otherwise Docker creates it as root on Linux and
+# Airflow, running as AIRFLOW_UID, cannot write its logs.
+!logs/
+logs/*
+!logs/.gitkeep
