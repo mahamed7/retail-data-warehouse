@@ -18,7 +18,7 @@ OWNER, STAFF = Membership.Role.OWNER, Membership.Role.STAFF
 
 @pytest.fixture
 def site(make_shop):
-    """A shop with a made-up dashboard."""
+    """A shop with made-up figures, and the page and code left there by an old import."""
     shop, owner = make_shop()
     for name in FILES:
         path = shop.site / name
@@ -144,6 +144,33 @@ def test_a_shop_is_never_left_without_its_owner(client, db, monkeypatch):
     assert not Shop.objects.exists()
 
 
+def test_shops_per_person_are_limited(client, make_shop, settings):
+    settings.MAX_SHOPS_PER_PERSON = 3
+    _, user = make_shop()
+    make_shop("Where I am staff", role=STAFF)  # does not count
+    client.force_login(user)
+
+    def create():
+        return client.post("/shops/new/", {"name": "New", "currency": "USD"})
+    assert [create().status_code for _ in range(4)] == [302, 302, 200, 200]
+    assert "already have 3 shops" in create().content.decode()
+
+    # Handing a shop over makes no room, or two accounts could make shops without end.
+    given = Shop.objects.filter(created_by=user).first()
+    friend = join(given, "friend@example.com", OWNER)
+    people.remove(friend.user, given.id, given.memberships.get(user=user).id)
+    assert create().status_code == 200 and Shop.objects.filter(created_by=user).count() == 2
+
+
+def test_becoming_owner_is_never_refused(make_shop, settings):
+    settings.MAX_SHOPS_PER_PERSON = 1
+    shop, owner = make_shop()
+    _, friend = make_shop("Their own", "friend@example.com")
+    people.invite(owner, shop.id, friend.email, OWNER)
+    people.answer_invitation(friend, shop.invitations.get().id, accept=True)
+    assert shop.memberships.get(user=friend).role == OWNER
+
+
 def test_owner_edits_the_name_only(client, make_shop):
     shop, owner = make_shop()
     client.force_login(owner)
@@ -258,7 +285,7 @@ def together(*jobs):
         gate.wait()
         try:
             job()
-        except (people.LastOwner, Http404):
+        except (people.LastOwner, people.TooManyShops, Http404):
             pass
         finally:
             connection.close()
@@ -275,12 +302,17 @@ for number in range(10):
     else:
         together(lambda: people.change_role(a, shop.id, mb.id, "staff"), lambda: people.remove(b, shop.id, ma.id))
     print(shop.memberships.filter(role="owner").count())
+
+c = User.objects.create(email="c@example.com")
+for _ in range(3):
+    together(*[lambda: people.create_shop(c, Shop(name="Shop"))] * 4)
+print("shops", Shop.objects.filter(created_by=c).count(), Membership.objects.filter(user=c).count())
 """
 
 
 @pytest.mark.parametrize("engine", ["sqlite", "postgresql"])
 def test_two_owners_leaving_at_the_same_moment(tmp_path, engine):
-    """With the real settings, since the tests' own database is in memory.
+    """And one person making many shops at once. With the real settings, since the tests' own database is in memory.
 
     PostgreSQL runs only where DUKAAN_RACE_DATABASE names an empty database, as in CI.
     """
@@ -294,7 +326,7 @@ def test_two_owners_leaving_at_the_same_moment(tmp_path, engine):
         name = env["DUKAAN_WEB_DATABASE"] = postgres
     run = subprocess.run([sys.executable, "-c", RACE, name], cwd=project.BASE_DIR, env=env,
                          capture_output=True, text=True, check=False)
-    assert run.stdout.split() == ["1"] * 10, run.stderr
+    assert run.stdout.split() == ["1"] * 10 + ["shops", "5", "5"], run.stderr
 
 
 def test_dashboard_files(client, site):
@@ -303,7 +335,10 @@ def test_dashboard_files(client, site):
     assert f"/shops/{shop.id}/dashboard/".encode() in client.get(f"/shops/{shop.id}/").content
     for name, content_type in {"": FILES["index.html"], **FILES}.items():
         response = client.get(f"/shops/{shop.id}/dashboard/{name}")
-        assert response.content.decode() == f"{name or 'index.html'} of {shop.id}"
+        if name.startswith("data/"):
+            assert response.content.decode() == f"{name} of {shop.id}"
+        else:  # ours, not the copy in the shop's folder
+            assert response.content == (project.REPO / "dashboard" / (name or "index.html")).read_bytes()
         assert response["Content-Type"] == content_type
         assert response["Cache-Control"] == "private, no-store"
         assert response["X-Content-Type-Options"] == "nosniff"
@@ -339,9 +374,12 @@ def test_no_dashboard_yet(client, make_shop):
     client.force_login(owner)
     for name in ("", *FILES):
         assert client.get(f"/shops/{shop.id}/dashboard/{name}").status_code == 404
-    shop.site.mkdir(parents=True)
+    (shop.site / "data").mkdir(parents=True)
     (shop.site / "index.html").write_text("x", encoding="utf-8")
-    assert client.get(f"/shops/{shop.id}/dashboard/data/meta.json").status_code == 404
+    assert client.get(f"/shops/{shop.id}/dashboard/").status_code == 404
+    (shop.site / "data" / "meta.json").write_text("{}", encoding="utf-8")
+    assert client.get(f"/shops/{shop.id}/dashboard/").status_code == 200
+    assert client.get(f"/shops/{shop.id}/dashboard/data/summary.json").status_code == 404
 
 
 def test_unknown_shop(client, make_shop):

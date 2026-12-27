@@ -255,8 +255,8 @@ def test_dashboard_is_fully_translated():
 
 def test_the_dashboard_opens_in_the_reader_language(client, make_shop):
     shop, owner = make_shop()
-    shop.site.mkdir(parents=True)
-    (shop.site / "index.html").write_text("page", encoding="utf-8")
+    (shop.site / "data").mkdir(parents=True)
+    (shop.site / "data" / "meta.json").write_text("{}", encoding="utf-8")
     client.force_login(owner)
     client.post("/i18n/setlang/", {"language": "so"})
     assert f"/shops/{shop.id}/dashboard/?lang=so".encode() in client.get(f"/shops/{shop.id}/").content

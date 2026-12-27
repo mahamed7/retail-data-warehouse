@@ -381,6 +381,7 @@ def production(code: str, **env) -> subprocess.CompletedProcess:
     clean = {key: value for key, value in os.environ.items() if not key.startswith("DUKAAN_")}
     return subprocess.run([sys.executable, "-c", code], cwd=project.BASE_DIR, capture_output=True, text=True, check=False,
                           env={**clean, "DUKAAN_ALLOWED_HOSTS": "shop.example", "DUKAAN_SECRET_KEY": "k3y-" * 20,
+                               "DUKAAN_EMAIL_HOST": "smtp.example", "DUKAAN_EMAIL_FROM": "dukaan@shop.example",
                                "DJANGO_SETTINGS_MODULE": "dukaan_web.settings", **env})
 
 

@@ -3,6 +3,7 @@ from datetime import timedelta
 
 import pytest
 from accounts import throttle
+from accounts.devices import COOKIE
 from accounts.models import Attempt, User
 from django.core import mail, signing
 from django.test import Client, RequestFactory
@@ -160,10 +161,107 @@ def test_success_and_reset_clear_the_count(client, person):
 
 
 def test_nobody_can_be_flooded_with_email(client, person):
-    for _ in range(4):
+    for _ in range(7):
         for path in ("/account/password/reset/", "/account/signup/"):
             assert client.post(path, {"email": person.email}).status_code == 302
-    assert len(mail.outbox) == 5
+    assert len(mail.outbox) == 10  # 5 of each: sign-up emails must not use up the way back in
+
+
+# --- known devices ----------------------------------------------------------------------
+
+
+def lock(email, times=6):
+    attacker = Client(REMOTE_ADDR="10.6.6.6")
+    for _ in range(times):
+        response = sign_in(attacker, email, "wrong")
+    return response
+
+
+def code(response):
+    return response.context["form"].non_field_errors().as_data()[0].code
+
+
+def carry_cookie(client):
+    """A new visit with only the device cookie."""
+    other = Client()
+    other.cookies[COOKIE] = client.cookies[COOKIE].value
+    return other
+
+
+def test_a_known_device_is_not_locked_by_others(client, person):
+    sign_in(client)
+    client.post("/account/logout/")
+    assert code(lock(person.email)) == "too_many"
+    assert code(sign_in(Client())) == "too_many"
+    assert code(sign_in(client, password="wrong")) == "invalid_login"  # it does not replace the password
+    assert sign_in(client, " OWNER@example.com").status_code == 302
+    assert code(sign_in(Client())) == "too_many"  # and gives the attacker no new tries
+
+
+def test_a_known_device_has_its_own_limit(client, person):
+    sign_in(client)
+    client.post("/account/logout/")
+    for _ in range(5):
+        assert code(sign_in(client, password="wrong")) == "invalid_login"
+    assert code(sign_in(client)) == "too_many"
+    assert sign_in(Client()).status_code == 302
+
+
+def test_the_device_cookie_is_for_one_account_only(client, person):
+    other = User.objects.create_user("other@example.com", PHRASE)
+    sign_in(client)
+    device = carry_cookie(client)
+    lock(other.email)
+    lock("nobody@example.com")
+    for email in (other.email, "nobody@example.com"):
+        assert code(sign_in(device, email)) == "too_many"
+    assert not signed_in(device) and device.get("/shops/").status_code == 302
+
+
+def test_people_sharing_a_computer_are_all_remembered(client, person):
+    other = User.objects.create_user("other@example.com", PHRASE)
+    for email in (person.email, other.email, person.email):
+        sign_in(client, email)
+        client.post("/account/logout/")
+    assert len(client.cookies[COOKIE].value.split(".")) == 2
+    for email in (person.email, other.email):
+        lock(email)
+        assert sign_in(client, email).status_code == 302
+
+
+def test_the_device_cookie_ends_with_the_password(client, person):
+    sign_in(client)
+    old = carry_cookie(client)
+    client.post("/account/password/", {"old_password": PHRASE, "new_password1": NEW, "new_password2": NEW})
+    lock(person.email)
+    assert code(sign_in(old, password=NEW)) == "too_many"
+    client.post("/account/logout/")
+    assert sign_in(client, password=NEW).status_code == 302  # the browser that changed it is still known
+
+
+@pytest.mark.parametrize("value", ["", "x", "a-b", "é" * 22, "A" * 22 + "-" + "0" * 64, ("A" * 22 + "-" + "0" * 64 + ".") * 50])
+def test_a_made_up_device_cookie_is_ignored(person, value):
+    lock(person.email)
+    client = Client()
+    client.cookies[COOKIE] = value
+    assert code(sign_in(client)) == "too_many"
+
+
+@pytest.mark.parametrize("secure", [True, False])
+def test_device_cookie_settings(client, person, settings, secure):
+    settings.SESSION_COOKIE_SECURE = secure
+    cookie = sign_in(client).cookies[COOKIE]
+    assert cookie["httponly"] and cookie["samesite"] == "Lax" and bool(cookie["secure"]) is secure
+    assert cookie["path"] == "/account/" and person.email not in cookie.value
+    assert COOKIE not in sign_in(Client(), password="wrong").cookies
+
+
+def test_signing_up_makes_the_device_known(client, db):
+    client.post("/account/signup/", {"email": "new@example.com"})
+    client.post(link_in(mail.outbox[0]), {"new_password1": NEW, "new_password2": NEW})
+    client.post("/account/logout/")
+    lock("new@example.com")
+    assert sign_in(client, "new@example.com", NEW).status_code == 302
 
 
 def test_attempts_keep_no_email_and_group_ipv6(db):
