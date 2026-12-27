@@ -46,5 +46,47 @@ files for two shops through a real PostgreSQL (`tests/check_upload_end_to_end.py
 ## Before real shops use it
 
 - A Somali speaker must check the Somali. Doubtful words are marked "check with a Somali speaker" in the `.po` file.
-- Hosting: HTTPS, a real email service (sign-up depends on it), backups, and alerts when the worker stops.
+- Hosting: everything under "Hosting" below, backups, and alerts when the worker stops.
 - Local rules on keeping customers' names and phone numbers.
+
+## Hosting
+
+Without `DUKAAN_DEBUG`, the website and the import worker refuse to start until the required variables are set.
+`dukaan_web/settings.py` begins with the same list.
+
+| Variable | Meaning |
+| --- | --- |
+| `DUKAAN_SECRET_KEY` | Required. Random, 50 characters or more: `python -c "import secrets; print(secrets.token_urlsafe(64))"` |
+| `DUKAAN_ALLOWED_HOSTS` | Required. The site's host names, separated by commas; never `*`, because emailed links use them |
+| `DUKAAN_EMAIL_HOST`, `DUKAAN_EMAIL_FROM` | Required. The SMTP server, and the sender's address. Sign-up depends on email |
+| `DUKAAN_EMAIL_USER`, `DUKAAN_EMAIL_PASSWORD` | The SMTP account |
+| `DUKAAN_EMAIL_SECURITY`, `DUKAAN_EMAIL_PORT` | `starttls` (default, 587), `ssl` (465) or `none` (25) |
+| `DUKAAN_WEB_DATABASE` | The PostgreSQL database for accounts and uploads |
+| `DUKAAN_WEB_DATABASE_USER`, `DUKAAN_WEB_DATABASE_PASSWORD` | Its own user. Without them it uses `PGUSER` and `PGPASSWORD` |
+| `DUKAAN_TRUST_X_FORWARDED_PROTO` | `1` only behind a proxy that always overwrites `X-Forwarded-Proto` |
+
+**The proxy in front**
+
+- It ends HTTPS, passes the original `Host` and overwrites `X-Forwarded-Proto`. Without the last variable above, the
+  site then redirects to itself for ever.
+- `REMOTE_ADDR` must be the visitor's true address, set by the application server from what *your* proxy says. The app
+  ignores `X-Forwarded-For`. If every visitor seems to come from the proxy, they share one limit of 50 failed sign-ins.
+- It must limit the size of requests: a little over 20 MB for `/shops/<id>/uploads/new/` and 100 KB elsewhere. The app
+  checks the stated size too, but only the proxy can stop a request that is slow or lies about it.
+
+**The database users**
+
+Imports read files that strangers made, so they must not be able to reach the accounts. Give them a user of their own
+through `PGUSER` and `PGPASSWORD`. It makes a database for every shop, so it needs `CREATEDB`, and nothing else:
+
+```sql
+create role dukaan_web login password '...';
+create role dukaan_imports login createdb nosuperuser password '...';
+create database dukaan_web owner dukaan_web;
+revoke connect on database dukaan_web from public;
+```
+
+**Logs**
+
+When an import fails on our side, the worker logs what it printed. That can contain rows of a shop's sales, with
+customers' names and phone numbers: let few people read the logs, and delete them after a short time.

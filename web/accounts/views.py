@@ -15,7 +15,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 
 from . import throttle
-from .forms import SIGN_UP_SALT, ResetForm, SignUpForm
+from .devices import remember
+from .forms import SIGN_UP_SALT, ResetForm, SignInForm, SignUpForm
 from .models import User
 
 
@@ -52,13 +53,25 @@ def sign_up_confirm(request, token):
             return _already_registered(request)
         login(request, user)
         messages.success(request, _("Your account is ready."))
-        return redirect("shops:list")
+        response = redirect("shops:list")
+        remember(request, response, user)
+        return response
     return render(request, "accounts/sign_up_confirm.html", {"form": form, "email": email})
 
 
 def _already_registered(request):
     messages.info(request, _("This account is already made. Sign in to continue."))
     return redirect("accounts:login")
+
+
+class SignInView(auth_views.LoginView):
+    template_name = "accounts/login.html"
+    authentication_form = SignInForm
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        remember(self.request, response, form.get_user())
+        return response
 
 
 class PasswordResetView(auth_views.PasswordResetView):
@@ -81,3 +94,8 @@ class PasswordChangeView(SuccessMessageMixin, auth_views.PasswordChangeView):
     template_name = "accounts/password_change.html"
     success_url = reverse_lazy("shops:list")
     success_message = gettext_lazy("Your new password is saved. Other devices have been signed out.")
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        remember(self.request, response, form.user)  # the cookie from before ended with the old password
+        return response

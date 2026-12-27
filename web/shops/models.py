@@ -12,6 +12,8 @@ class Shop(models.Model):
     currency = models.CharField(_("currency"), max_length=4, default="USD",
                                 validators=[RegexValidator(r"^[A-Z]{3,4}\Z", _("Use a currency code such as USD or SLSH."))])
     created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, editable=False,
+                                   related_name="+")  # for people.create_shop only; it gives no access
     members = models.ManyToManyField(settings.AUTH_USER_MODEL, through="Membership", related_name="shops")
 
     def __str__(self):

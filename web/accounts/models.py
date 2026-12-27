@@ -41,9 +41,11 @@ class Attempt(models.Model):
 
     class Kind(models.TextChoices):
         SIGN_IN = "sign_in"
-        EMAIL = "email"
+        DEVICE = "device"  # a sign-in on a device the person has used before
+        SIGN_UP = "sign_up"
+        RESET = "reset"
 
     kind = models.CharField(max_length=10, choices=Kind.choices)
-    email_key = models.CharField(max_length=64, db_index=True)
+    email_key = models.CharField(max_length=64, db_index=True)  # a fingerprint of the email, or of the device
     address = models.CharField(max_length=50, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)

@@ -1,5 +1,5 @@
+from django.conf import settings
 from django.contrib import messages
-from django.db import transaction
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
@@ -21,10 +21,14 @@ def shop_list(request):
 def shop_create(request):
     form = ShopForm(request.POST or None)
     if form.is_valid():
-        with transaction.atomic():
-            shop = form.save()
-            Membership.objects.create(user=request.user, shop=shop, role=Membership.Role.OWNER)
-        return redirect("shops:detail", shop.id)
+        shop = form.save(commit=False)
+        try:
+            people.create_shop(request.user, shop)
+        except people.TooManyShops:
+            form.add_error(None, _("You already have %(count)s shops, and that is the most one person can have.")
+                           % {"count": settings.MAX_SHOPS_PER_PERSON})
+        else:
+            return redirect("shops:detail", shop.id)
     return render(request, "shops/create.html", {"form": form})
 
 

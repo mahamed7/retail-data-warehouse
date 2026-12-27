@@ -7,6 +7,7 @@ from django.utils.http import urlsafe_base64_encode
 from django.utils.translation import gettext_lazy as _
 
 from . import throttle
+from .devices import known_device
 from .emails import send
 from .models import Attempt, User
 
@@ -26,10 +27,16 @@ class SignInForm(auth_forms.AuthenticationForm):
         email = self.cleaned_data.get("username")
         if not email or not self.cleaned_data.get("password"):
             return self.cleaned_data
-        if throttle.attempt(self.request, Attempt.Kind.SIGN_IN, email) is None:
+        device = known_device(self.request, email)
+        allowed = throttle.attempt_on_device(device) if device else throttle.attempt(
+            self.request, Attempt.Kind.SIGN_IN, email)
+        if allowed is None:
             raise forms.ValidationError(self.error_messages["too_many"], code="too_many")
         cleaned = super().clean()  # raises when the password is wrong
-        throttle.clear_sign_ins(email)
+        if device:
+            throttle.clear_device(device)  # failures from elsewhere still count
+        else:
+            throttle.clear_sign_ins(email)
         return cleaned
 
 
@@ -46,7 +53,7 @@ class SignUpForm(EmailForm):
 
     def send(self, request) -> None:
         email = self.cleaned_data["email"]
-        if throttle.attempt(request, Attempt.Kind.EMAIL, email) is None:
+        if throttle.attempt(request, Attempt.Kind.SIGN_UP, email) is None:
             return
         if User.objects.filter(email=email).exists():
             send("already_registered", email, {"link": request.build_absolute_uri(reverse("accounts:login"))})
@@ -60,7 +67,7 @@ class ResetForm(EmailForm, auth_forms.PasswordResetForm):
 
     def save(self, *, request, token_generator, **kwargs) -> None:
         email = self.cleaned_data["email"]
-        if throttle.attempt(request, Attempt.Kind.EMAIL, email) is None:
+        if throttle.attempt(request, Attempt.Kind.RESET, email) is None:
             return
         user = next(iter(self.get_users(email)), None)
         if user is None:

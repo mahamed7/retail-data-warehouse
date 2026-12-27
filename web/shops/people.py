@@ -2,7 +2,10 @@
 
 from contextlib import contextmanager
 
+from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 
 from .access import get_shop
@@ -15,6 +18,29 @@ class LastOwner(Exception):
 
 class AlreadyMember(Exception):
     pass
+
+
+class TooManyShops(Exception):
+    pass
+
+
+def create_shop(user, shop: Shop) -> None:
+    """Save a new shop with its owner, unless they have settings.MAX_SHOPS_PER_PERSON already.
+
+    Each shop becomes a database. Shops they made count even after they left, or handing them over would make
+    room for more without end. Shops someone else made them owner of count too, but nobody is refused that
+    role: it makes no new database, and a refusal would tell the other owner about their shops.
+    """
+    with transaction.atomic():
+        # Two requests at once must not both take the last place. no_key: other work that only refers to them goes on.
+        get_user_model().objects.select_for_update(no_key=True).get(pk=user.pk)
+        theirs = Q(created_by=user) | Q(pk__in=Membership.objects.filter(
+            user=user, role=Membership.Role.OWNER).values("shop"))
+        if Shop.objects.filter(theirs).count() >= settings.MAX_SHOPS_PER_PERSON:
+            raise TooManyShops
+        shop.created_by = user
+        shop.save()
+        Membership.objects.create(user=user, shop=shop, role=Membership.Role.OWNER)
 
 
 def _lock(shop_id) -> None:
