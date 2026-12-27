@@ -12,7 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from shops.access import get_shop
 
 from .forms import UploadForm, too_big_message
-from .imports import MAX_WAITING, CannotQueue, enqueue, leave_rows_out
+from .imports import CannotQueue, enqueue, leave_rows_out
 from .reasons import explain
 
 LISTED = 20
@@ -27,6 +27,7 @@ def upload_list(request, shop_id):
 
 
 @csrf_exempt  # only here: checking the token reads the whole body, and a huge one must be refused before that
+@never_cache
 @require_http_methods(["GET", "HEAD", "POST"])
 def upload_create(request, shop_id):
     shop = get_shop(request.user, shop_id)
@@ -45,9 +46,9 @@ def create_checked(request, shop):
             file = form.cleaned_data["file"]
             try:
                 upload = enqueue(shop, request.user, file, file.name, form.import_options())
-            except CannotQueue:
+            except CannotQueue as full:
                 form.add_error(None, _("%(count)s files are already waiting. Try again when they are finished.")
-                               % {"count": MAX_WAITING})
+                               % {"count": full.waiting})
             else:
                 return redirect("uploads:detail", shop.id, upload.id)
     return render(request, "uploads/create.html", {"shop": shop, "form": form})

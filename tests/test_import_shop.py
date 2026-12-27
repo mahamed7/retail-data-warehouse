@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import csv
 import sys
-from datetime import date, datetime, time
+import zipfile
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal as D
 from pathlib import Path
 
@@ -186,6 +187,169 @@ def test_unusable_files(tmp_path, name, message) -> None:
     (tmp_path / name).write_bytes(b"junk")
     with pytest.raises(shop.ImportProblem, match=message):
         shop.read_file(tmp_path / name)
+
+
+def edited(source: Path, target: Path, *changes: tuple[str, str], part: str = "xl/worksheets/sheet1.xml") -> Path:
+    """The workbook with some of its XML changed, for what openpyxl does not write itself."""
+    with zipfile.ZipFile(source) as old, zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as new:
+        for name in old.namelist():
+            xml = old.read(name).decode()
+            for before, after in changes if name == part else ():
+                assert before in xml, before
+                xml = xml.replace(before, after, 1)
+            new.writestr(name, xml)
+    return target
+
+
+def sales_book(path: Path) -> Path:
+    from openpyxl import Workbook
+
+    book = Workbook()
+    sheet = book.active
+    sheet["A1"] = "Sales 2026"
+    sheet.merge_cells("A1:D1")
+    for row in (["Date", "Time", "Product", "Qty", "Price", "Note"],
+                [date(2026, 1, 5), time(14, 30), "Milk", 1, 2.5, "last"],
+                [datetime(2026, 1, 6, 9, 15), None, "Tea"],  # a short row
+                [], ["2026-01-07", "10:00", "Rice", True, 634123456.0, "=1+1"]):
+        sheet.append(row)
+    sheet["G3"].number_format = "[h]:mm"
+    sheet["G3"] = timedelta(hours=30)
+    hidden = book.create_sheet("Hidden")
+    hidden.append(HEAD)
+    hidden.sheet_state = "hidden"
+    book.create_sheet("Empty")
+    book.save(path)
+    return path
+
+
+def with_shared_texts(source: Path, target: Path) -> Path:
+    """As Excel itself writes text: once, in a part of its own, with formatted pieces and phonetic hints."""
+    main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
+    edited(source, target, ("</Types>", '<Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.'
+                            'openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>'),
+           part="[Content_Types].xml")
+    middle = target.with_suffix(".tmp.xlsx")
+    target.rename(middle)
+    edited(middle, target, ('t="inlineStr"><is><t>Milk</t></is>', 't="s"><v>0</v>'),
+           ('t="inlineStr"><is><t>Tea</t></is>', 't="s"><v>1</v>'))
+    with zipfile.ZipFile(target, "a") as archive:
+        archive.writestr("xl/sharedStrings.xml", f'<sst xmlns="{main}"><si><r><t>Fresh </t></r><r><rPr><b/></rPr><t>milk'
+                         "</t></r></si><si><t>Shaah</t><rPh sb=\"0\" eb=\"1\"><t>hint</t></rPh></si></sst>")
+    return target
+
+
+def without_blank_ends(rows) -> list[list]:
+    rows = [list(row) for row in rows]
+    for row in rows:
+        while row and row[-1] is None:
+            row.pop()
+    while rows and not rows[-1]:
+        rows.pop()
+    return rows
+
+
+@pytest.mark.parametrize("limit_size", [False, True])
+@pytest.mark.parametrize("changes", [
+    [],
+    [('<dimension ref="A1:G6"', '<dimension ref="A1:B2"')],  # too small, as some programs write it
+    [('<dimension ref="A1:G6"', '<dimension ref="A1:XFD1048576"')],
+    [("<f>1+1</f><v />", "<f>1+1</f><v>2</v>")],  # the result Excel saved
+    [("</sheetData>", '<row r="2"><c r="H2"><v>7</v></c></row><row><c><v>1</v></c><c/><c><v>3</v></c></row></sheetData>')],
+    [('Sales 2026</t></is></c>', 'Sales 2026</t></is></c><c r="B1"><v>5</v></c>')],  # hidden under the merged heading
+])
+def test_excel_is_read_as_openpyxl_normally_does(tmp_path, changes, limit_size) -> None:
+    from openpyxl import load_workbook
+
+    path = edited(sales_book(tmp_path / "book.xlsx"), tmp_path / "edited.xlsx", *changes)
+    path = with_shared_texts(path, tmp_path / "shared.xlsx")
+    book = load_workbook(path, data_only=True)
+    expected = [(sheet.title, without_blank_ends(sheet.iter_rows(values_only=True)))
+                for sheet in book.worksheets if sheet.sheet_state == "visible"]
+    sheets = shop.read_file(path, limit_size)
+    assert [(sheet.name, without_blank_ends(sheet.rows)) for sheet in sheets] == expected
+    assert [sheet.name for sheet in sheets] == ["Sheet", "Empty"] and len(sheets[0].rows) >= 6
+    assert sheets[0].rows[3][2] == "Shaah"
+    path.unlink()  # Windows refuses while it is open
+
+
+def test_a_chart_on_its_own_sheet_is_skipped(tmp_path) -> None:
+    from openpyxl import Workbook
+
+    book = Workbook()
+    book.active.append(HEAD)
+    book.create_chartsheet("Chart")
+    book.save(tmp_path / "chart.xlsx")
+    assert [sheet.name for sheet in shop.read_file(tmp_path / "chart.xlsx")] == ["Sheet"]
+
+
+def test_a_dangerous_workbook_gets_a_plain_message(tmp_path) -> None:
+    import openpyxl
+
+    assert openpyxl.DEFUSEDXML and not openpyxl.LXML
+    for part in ("xl/worksheets/sheet1.xml", "xl/workbook.xml"):
+        root = "<worksheet" if "sheet1" in part else "<workbook"
+        path = edited(sales_book(tmp_path / "book.xlsx"), tmp_path / "bad.xlsx",
+                      (root, f'<!DOCTYPE x [<!ENTITY a "b">]>{root}'), part=part)
+        for limit_size in (False, True):
+            with pytest.raises(shop.ImportProblem, match="^This file contains instructions that Excel never writes"):
+                shop.read_file(path, limit_size)
+
+
+@pytest.mark.parametrize(("limit", "xml"), [
+    ("MAX_TAGS", "<c/>" * 200),
+    ("MAX_TAGS_HELD", "<row/>" * 200),
+    ("MAX_TAGS_IN_ROW", "<row>" + "<c/>" * 200 + "</row>"),
+    ("MAX_CELL_CHARACTERS", '<row><c t="inlineStr"><is><t>' + "x" * 200 + "</t></is></c></row>"),
+])
+def test_each_limit_stops_a_workbook_made_to_fill_the_memory(tmp_path, monkeypatch, limit, xml) -> None:
+    path = edited(sales_book(tmp_path / "book.xlsx"), tmp_path / "big.xlsx", ("</sheetData>", f"{xml}</sheetData>"))
+    shop.read_file(path, limit_size=True)
+    monkeypatch.setattr(shop, limit, 150)
+    with pytest.raises(shop.ImportProblem, match="too large"):
+        shop.read_file(path, limit_size=True)
+    shop.read_file(path)
+
+
+def test_parts_read_whole_have_a_lower_limit(tmp_path, monkeypatch) -> None:
+    path = edited(sales_book(tmp_path / "book.xlsx"), tmp_path / "big.xlsx",
+                  ("</styleSheet>", "<row>" + "<a/>" * 500 + "</row></styleSheet>"), part="xl/styles.xml")
+    monkeypatch.setattr(shop, "MAX_TAGS_READ_WHOLE", 400)
+    with pytest.raises(shop.ImportProblem, match="too big when unpacked"):
+        shop.read_file(path, limit_size=True)
+
+
+def test_a_row_far_beyond_excel_is_refused(tmp_path) -> None:
+    path = edited(sales_book(tmp_path / "book.xlsx"), tmp_path / "far.xlsx",
+                  ("</sheetData>", '<row r="999999999"><c><v>1</v></c></row></sheetData>'))
+    with pytest.raises(shop.ImportProblem, match="could not be read"):
+        shop.read_file(path)
+
+
+def test_wide_files(tmp_path) -> None:
+    path = tmp_path / "a.csv"
+    path.write_text(",".join(HEAD) + "," * 500 + "\n2026-01-05,Milk,1,2\n")
+    assert shop.build(shop.read_file(path, limit_size=True), "Shop", today=TODAY).revenue == 2  # only empty columns
+    path.write_text(",".join(HEAD) + "," * 500 + "x\n")
+    with pytest.raises(shop.ImportProblem, match="1 rows and 504 columns"):
+        shop.read_file(path, limit_size=True)
+
+
+def test_out_of_memory_is_an_ordinary_failure(tmp_path, monkeypatch, capsys) -> None:
+    def full(*_):
+        raise MemoryError
+    monkeypatch.setattr(shop, "read_file", full)
+    assert shop.main(["a.xlsx", "--shop", "Shop", "--out", str(tmp_path)]) == 1
+    assert "Import stopped: The file is too large" in capsys.readouterr().err
+
+
+def test_long_values_are_cut_in_messages_and_in_the_list(tmp_path) -> None:
+    result = build([*HEAD, "Note"], ["d" * 5_000, "Milk", 1, 2, "=" + "n" * 5_000], ["2026-01-05", "Milk", "7" * 90 + "x", 2])
+    assert reasons(result) == [f"date '{'d' * 100}\u2026' is not a date", f"quantity '{'7' * 90}x' is not a number"]
+    shop.write_rejected(result, tmp_path / "r.csv")
+    with (tmp_path / "r.csv").open(encoding="utf-8-sig", newline="") as handle:
+        row = list(csv.reader(handle))[1]
+    assert len(row[2]) == len(row[6]) == 500 and row[6].startswith("'=n")
 
 
 def test_oversized_files_are_refused_only_when_asked(tmp_path, monkeypatch) -> None:

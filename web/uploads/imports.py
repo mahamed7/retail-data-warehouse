@@ -11,11 +11,13 @@ import os
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.files import File
 from django.db import IntegrityError, close_old_connections, transaction
 from django.db.models import F
@@ -30,18 +32,31 @@ from .models import Upload
 log = logging.getLogger("uploads")
 
 MAX_WAITING = 3  # per shop. Each file replaces the one before, so a longer queue is only wasted work
+MAX_WAITING_PER_PERSON = 5  # in all their shops together, or many shops would fill everyone's queue
 KEEP_FILES = 3  # per shop, plus the file the dashboard was made from
 TIME_LIMIT = 15 * 60  # seconds; an import normally takes about one minute
 # guard.py stops an import at its time limit, or at once when its worker dies. After this it is surely gone.
 ABANDONED_AFTER = timedelta(seconds=TIME_LIMIT + 5 * 60)
 MAX_ATTEMPTS = 2  # a file that takes the worker down with it is not tried for ever
 PROBLEMS_SHOWN = 200  # the download has them all
+# All the import gets of our environment, so that it never holds our secrets, now or later: what Python, dbt and
+# PostgreSQL's client need on Linux and Windows. LD_LIBRARY_PATH is for a Python outside the usual places (CI).
+PASSED_ON = {
+    "PATH", "LD_LIBRARY_PATH", "PYTHONHOME", "PYTHONPATH", "VIRTUAL_ENV", "DUKAAN_DBT",
+    "HOME", "USER", "LOGNAME", "TMPDIR", "TZ", "LANG", "LANGUAGE", "SSL_CERT_FILE", "SSL_CERT_DIR",
+    "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "COMSPEC", "PATHEXT", "TEMP", "TMP", "USERPROFILE", "USERNAME",
+    "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA", "PROGRAMDATA", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE",
+}
+PASSED_ON_PREFIXES = ("PG", "LC_")
 
 Status = Upload.Status
 
 
 class CannotQueue(Exception):
-    """The shop has enough waiting, or this file can no longer be continued."""
+    """The shop or the person has enough waiting, or this file can no longer be continued."""
+
+    def __init__(self, waiting: int = 0):
+        self.waiting = waiting
 
 
 # --------------------------------------------------------------------------- #
@@ -49,9 +64,14 @@ class CannotQueue(Exception):
 # --------------------------------------------------------------------------- #
 def enqueue(shop: Shop, user, file, name: str, options: dict) -> Upload:
     with transaction.atomic():
-        Shop.objects.select_for_update().get(pk=shop.pk)  # two requests at once must not both fit in the last place
-        if shop.uploads.filter(status__in=Upload.ACTIVE).count() >= MAX_WAITING:
-            raise CannotQueue
+        # Two requests at once must not both fit in the last place. Always the shop first, so they cannot deadlock.
+        Shop.objects.select_for_update().get(pk=shop.pk)
+        get_user_model().objects.select_for_update(no_key=True).get(pk=user.pk)
+        active = Upload.objects.filter(status__in=Upload.ACTIVE)
+        for theirs, most in ((active.filter(shop=shop), MAX_WAITING),
+                             (active.filter(uploaded_by=user), MAX_WAITING_PER_PERSON)):
+            if (waiting := theirs.count()) >= most:
+                raise CannotQueue(waiting)
         return Upload.objects.create(shop=shop, uploaded_by=user, file=file, original_name=name, options=options)
 
 
@@ -80,10 +100,19 @@ def recover_abandoned() -> None:
 
 
 def claim() -> Upload | None:
-    """The oldest waiting upload of a shop with nothing running, now ours."""
+    """The next waiting upload of a shop with nothing running, now ours.
+
+    A shop's files go in order, because the last one stays on the dashboard. Between shops, whoever had the
+    fewest imports in the past hour goes first, then whoever waited longest.
+    """
     busy = Upload.objects.filter(status=Status.RUNNING).values("shop")
     waiting = Upload.objects.filter(status=Status.QUEUED).exclude(shop__in=busy).order_by("created_at")
-    for pk in list(waiting.values_list("pk", flat=True)):
+    first_of_shop: dict = {}
+    for pk, shop, person in waiting.values_list("pk", "shop", "uploaded_by"):
+        first_of_shop.setdefault(shop, (pk, person))
+    recent = Counter(Upload.objects.filter(started_at__gte=timezone.now() - timedelta(hours=1))
+                     .values_list("uploaded_by", flat=True))
+    for pk, _person in sorted(first_of_shop.values(), key=lambda item: recent[item[1]]):  # keeps the order of equals
         try:
             with transaction.atomic():
                 ours = Upload.objects.filter(pk=pk, status=Status.QUEUED).update(
@@ -130,6 +159,8 @@ def process(upload: Upload) -> None:
 def run(upload: Upload) -> Outcome:
     folder = upload.shop.folder
     report, rejected = folder / "import_report.json", folder / "rejected_rows.csv"
+    folder.mkdir(parents=True, exist_ok=True)
+    folder.chmod(0o700)  # also one that is older than the umask in guard.py
     for leftover in (report, rejected):
         leftover.unlink(missing_ok=True)  # the importer does not always write both
     before = dashboard_version(upload.shop)
@@ -160,7 +191,8 @@ def command_for(upload: Upload) -> list[str]:
 
 def run_pipeline(command: list[str]) -> tuple[int, str]:
     """Exit code and everything printed."""
-    env = {key: value for key, value in os.environ.items() if key != "DUKAAN_SECRET_KEY"}
+    env = {key: value for key, value in os.environ.items()
+           if key in PASSED_ON or key.startswith(PASSED_ON_PREFIXES)}
     env["PYTHONUTF8"] = "1"  # it prints Somali and Arabic names
     guard = [sys.executable, str(Path(__file__).with_name("guard.py")), str(TIME_LIMIT)]
     with tempfile.TemporaryFile() as output:
@@ -205,8 +237,10 @@ def read_outcome(code: int, output: str, report_path: Path, rejected_path: Path)
 def read_problems(path: Path) -> list[dict]:
     problems = []
     with path.open(encoding="utf-8-sig", newline="") as handle:
-        for line in csv.DictReader(handle):
-            problems.append({"row": int(line["row"]), "problem": tidy(line["problem"])})
+        lines = csv.reader(handle)
+        next(lines)  # headings; the shop's own follow ours and may have the same names
+        for row, problem, *_ in lines:
+            problems.append({"row": int(row), "problem": tidy(problem)})
             if len(problems) == PROBLEMS_SHOWN:
                 break
     return problems
