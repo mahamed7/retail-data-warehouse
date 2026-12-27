@@ -157,6 +157,19 @@ a:hover { text-decoration-thickness: 2px; }
   :root:not([data-theme="light"]) .theme-icon-light { display: none; }
 }
 
+/* The language button is only there for shops (see app.js), so the public demo's top bar is unchanged. */
+.lang-btn { font: inherit; font-size: 0.8rem; font-weight: 700; }
+.has-lang .filter-bar { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+@media (max-width: 480px) {
+  .has-lang { gap: 8px; }
+  .has-lang .brand-mark { display: none; }
+  .has-lang .icon-btn { width: 44px; height: 44px; }
+}
+
+/* A shop's page inside the web app has a way back to it. */
+.back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -12px 0 4px; color: var(--hero-ink-2); font-size: 0.92rem; font-weight: 600; text-decoration: none; }
+.back:hover { color: var(--hero-ink); text-decoration: underline; }
+
 /* A segmented control whose selected background slides (--x and --w are set by app.js). */
 .segmented { position: relative; display: inline-flex; padding: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
 .segmented::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 0; width: var(--w, 0);
@@ -342,6 +355,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 /* ---------------------------------------------------------------- footer */
 .site-footer { border-top: 1px solid var(--border); padding: 20px 0 32px; color: var(--muted); font-size: 0.85rem; }
 .footer-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+.footer-row > p { margin: 0; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 6px 18px; }
 
 /* ---------------------------------------------------------------- motion */

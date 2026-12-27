@@ -1,0 +1,10 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Page not found" %}{% endblock %}
+{% block content %}
+<section class="empty">
+  <h1>{% translate "Page not found" %}</h1>
+  <p>{% translate "It may have moved, or your account may not have access to it." %}</p>
+  <a class="button" href="{% url 'core:home' %}">{% translate "Go to the start page" %}</a>
+</section>
+{% endblock %}

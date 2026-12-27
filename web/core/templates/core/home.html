@@ -3,8 +3,28 @@
 {% block title %}{% translate "Know how your shop is doing" %}{% endblock %}
 {% block content %}
 <section class="hero">
-  <h1>{% translate "Know how your shop is doing" %}</h1>
-  <p>{% translate "Upload your sales book from Excel and see what sells, when, and what you earn." %}</p>
-  <a class="button" href="{% url 'accounts:login' %}">{% translate "Sign in" %}</a>
+  <div class="hero-copy">
+    <h1>{% translate "Know how your shop is doing" %}</h1>
+    <p>{% translate "Upload your sales book from Excel and see what sells, when, and what you earn." %}</p>
+    <div class="actions">
+      <a class="button" href="{% url 'accounts:sign_up' %}">{% translate "Create an account" %}</a>
+      <a class="button secondary" href="{% url 'accounts:login' %}">{% translate "Sign in" %}</a>
+    </div>
+  </div>
+  <svg class="hero-art" viewBox="0 0 320 180" fill="none" aria-hidden="true">
+    <path class="art-area" d="M8 140 58 118 108 126 158 84 208 96 258 48 308 30V172H8Z"/>
+    <path class="art-line" d="M8 140 58 118 108 126 158 84 208 96 258 48 308 30" pathLength="1"/>
+    <path class="art-base" d="M8 172H308"/>
+    <circle class="art-dot" cx="308" cy="30" r="5"/>
+  </svg>
+</section>
+<section aria-labelledby="how">
+  <h2 id="how">{% translate "How it works" %}</h2>
+  <ol class="steps">
+    <li><h3>{% translate "Send your sales book" %}</h3><p>{% translate "An Excel or CSV file, just as you keep it today." %}</p></li>
+    <li><h3>{% translate "We check every row" %}</h3><p>{% translate "If a row has a mistake, we show you which one and how to fix it." %}</p></li>
+    <li><h3>{% translate "See your dashboard" %}</h3><p>{% translate "Your sales by month, product type and payment, on your phone." %}</p></li>
+  </ol>
+  <p class="muted">{% translate "Your figures are private. Only the people in your shop can see them." %}</p>
 </section>
 {% endblock %}
