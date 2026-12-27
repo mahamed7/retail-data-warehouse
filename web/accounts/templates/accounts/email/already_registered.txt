@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{% translate "You already have a Dukaan account" %}
+
+{% translate "Someone, probably you, tried to create an account with this email address. You already have one, so just sign in:" %}
+
+{{ link }}
+
+{% translate "Forgot your password? You can choose a new one from the same page." %}{% endautoescape %}

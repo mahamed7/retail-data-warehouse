@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{% translate "No Dukaan account for this email" %}
+
+{% translate "Someone, probably you, asked for a new password. There is no account we can open with this email address. Try your other address, or create an account:" %}
+
+{{ link }}
+
+{% translate "If you did not ask for this, ignore this email." %}{% endautoescape %}

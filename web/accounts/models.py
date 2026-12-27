@@ -34,3 +34,16 @@ class User(AbstractUser):
     def save(self, *args, **kwargs):
         self.email = self.email.strip().lower()  # one account however the address is typed
         super().save(*args, **kwargs)
+
+
+class Attempt(models.Model):
+    """A recent sign-in try or requested email, kept for an hour at most. See throttle.py."""
+
+    class Kind(models.TextChoices):
+        SIGN_IN = "sign_in"
+        EMAIL = "email"
+
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    email_key = models.CharField(max_length=64, db_index=True)
+    address = models.CharField(max_length=50, blank=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)

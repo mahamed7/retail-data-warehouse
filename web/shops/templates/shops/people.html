@@ -1,0 +1,39 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "People who can see this shop" %}{% endblock %}
+{% block content %}
+<h1>{% translate "People who can see this shop" %}</h1>
+<p><a href="{% url 'shops:detail' shop.id %}">{{ shop.name }}</a></p>
+{% for member in members %}
+<section class="card">
+  <h2>{{ member.user.email }}</h2>
+  <form method="post" action="{% url 'shops:person_role' shop.id member.id %}">{% csrf_token %}
+    <label for="role-{{ member.id }}">{% translate "Role" %}</label>
+    <select name="role" id="role-{{ member.id }}">
+      {% for value, label in roles %}<option value="{{ value }}"{% if value == member.role %} selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button class="button secondary">{% translate "Save the role" %}</button>
+  </form>
+  <form method="post" action="{% url 'shops:person_remove' shop.id member.id %}">{% csrf_token %}
+    <button class="button danger">{% translate "Remove from the shop" %}</button>
+  </form>
+</section>
+{% endfor %}
+{% for invitation in invitations %}
+<section class="card">
+  <h2>{{ invitation.email }}</h2>
+  <p>{% blocktranslate with role=invitation.get_role_display %}Invited, has not answered yet. Role: {{ role }}.{% endblocktranslate %}</p>
+  <form method="post" action="{% url 'shops:invitation_cancel' shop.id invitation.id %}">{% csrf_token %}
+    <button class="button secondary">{% translate "Cancel the invitation" %}</button>
+  </form>
+</section>
+{% endfor %}
+<section class="card">
+  <h2>{% translate "Invite someone" %}</h2>
+  <p>{% translate "We do not send a message, so tell them yourself. They sign in with this email address and choose to join." %}</p>
+  <form method="post">{% csrf_token %}
+    {{ form.as_div }}
+    <button class="button" type="submit">{% translate "Invite" %}</button>
+  </form>
+</section>
+{% endblock %}

@@ -89,6 +89,7 @@ AUTH_PASSWORD_VALIDATORS = [{"NAME": f"django.contrib.auth.password_validation.{
 LOGIN_URL = "accounts:login"
 LOGIN_REDIRECT_URL = "shops:list"
 LOGOUT_REDIRECT_URL = "core:home"
+PASSWORD_RESET_TIMEOUT = 24 * 60 * 60  # emailed links, for sign-up too
 
 # Django has no Somali of its own, so describe it here; our words are in locale/so.
 django.conf.locale.LANG_INFO["so"] = {"bidi": False, "code": "so", "name": "Somali", "name_local": "Soomaali"}

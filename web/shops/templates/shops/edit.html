@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Change the shop name" %}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{% translate "Change the shop name" %}</h1>
+  <p>{% translate "The dashboard shows the new name after your next sales file." %}</p>
+  <form method="post">{% csrf_token %}
+    {{ form.as_div }}
+    <button class="button" type="submit">{% translate "Save" %}</button>
+  </form>
+  <p><a href="{% url 'shops:detail' shop.id %}">{% translate "Back to the shop" %}</a></p>
+</section>
+{% endblock %}
