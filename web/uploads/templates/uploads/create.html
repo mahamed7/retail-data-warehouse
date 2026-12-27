@@ -1,0 +1,17 @@
+{% extends "core/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Upload a sales file" %}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <p><a href="{% url 'uploads:list' shop.id %}">{% translate "Sales files" %}</a></p>
+  <h1>{% translate "Upload a sales file" %}</h1>
+  <p>{% translate "One row for each product sold, with headings for the date, product, quantity, and price or total." %}</p>
+  <p class="notice">{% translate "Upload your full sales list each time. The new file replaces the one before." %}</p>
+  {% if too_big %}<ul class="errorlist" role="alert"><li>{{ too_big }}</li></ul>{% endif %}
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    {{ form.as_div }}
+    <p>{% blocktranslate with currency=shop.currency %}Amounts are read as {{ currency }}.{% endblocktranslate %}</p>
+    <button class="button" type="submit">{% translate "Upload" %}</button>
+  </form>
+</section>
+{% endblock %}

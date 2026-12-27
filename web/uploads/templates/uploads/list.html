@@ -2,9 +2,12 @@
 {% load i18n %}
 {% block title %}{% translate "Sales files" %}{% endblock %}
 {% block content %}
+<p><a href="{% url 'shops:detail' shop.id %}">{{ shop.name }}</a></p>
 <h1>{% translate "Sales files" %}</h1>
+<p><a class="button" href="{% url 'uploads:create' shop.id %}">{% translate "Upload a sales file" %}</a></p>
 {% for upload in uploads %}
-<p class="card">{{ upload.original_name }}: {{ upload.get_status_display }}</p>
+<a class="card" href="{% url 'uploads:detail' shop.id upload.id %}"><strong>{{ upload.original_name }}</strong><br>
+{{ upload.get_status_display }} · {{ upload.created_at|date:"DATETIME_FORMAT" }}</a>
 {% empty %}
 <p class="card">{% translate "No files yet." %}</p>
 {% endfor %}
