@@ -3,13 +3,14 @@
 A static sales dashboard for Dukaan Retail, built from the warehouse marts and published
 to GitHub Pages by CI. No build step: `index.html`, `app.js` and `styles.css` fetch the
 JSON in `data/` and draw everything in the browser (Chart.js 4.4.1 from cdnjs for the
-monthly chart; everything else is plain HTML and SVG).
+monthly chart, the Hanken Grotesk font from Google Fonts with a system fallback; everything
+else is plain HTML and SVG).
 
 ## What it shows
 
 | Panel | Source |
 | --- | --- |
-| KPI cards: revenue, gross margin %, completed orders, average order value, return rate, walk-in share, revenue growth 2025 vs 2024 | `fct_sales` + `dim_date` |
+| Hero: revenue with a 24-month trend line. KPI strip: gross margin %, completed orders, average order value, return rate, walk-in share, revenue growth 2025 vs 2024 | `fct_sales` + `dim_date` |
 | Monthly revenue, margin % or orders, 2025 against 2024 (with a table view) | `fct_sales` + `dim_date` |
 | Store league table, sortable, with a 24-month revenue sparkline per store | `fct_sales`, `dim_store`, `mart_monthly_store_performance` |
 | Revenue by category, with share and margin | `fct_sales` + `dim_product` |
@@ -19,6 +20,9 @@ monthly chart; everything else is plain HTML and SVG).
 The year filter (All, 2024, 2025) updates every panel except data quality, which describes
 the whole run. Revenue, margin and AOV count completed orders only (`is_revenue`). Light
 and dark themes follow the system setting and can be switched with the button in the header.
+
+Sections fade in on scroll, charts draw themselves, numbers count up, and store rows slide when
+sorted. All of it is switched off when the visitor's system asks for reduced motion.
 
 ## How the data gets here
 

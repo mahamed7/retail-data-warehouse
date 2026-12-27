@@ -1,7 +1,7 @@
 /* Dukaan Retail sales dashboard.
  *
  * Static, no build step. Fetches the JSON written by export_data.py from ./data/
- * and renders KPI cards, a monthly Chart.js line chart, a sortable store league
+ * and renders the hero, KPI strip, a monthly Chart.js line chart, a sortable store league
  * table with SVG sparklines, category bars, a channel x payment mix and the
  * data-quality panel. Every value read from the data is inserted with
  * textContent, never innerHTML.
@@ -98,6 +98,64 @@
       s("path", { d, fill: direction === "flat" ? "none" : "currentColor", stroke: "currentColor", "stroke-width": direction === "flat" ? "2" : "0" }));
   }
 
+  // ------------------------------------------------------------------ motion
+  const MOTION_MS = 900;
+  const easeOut = (t) => 1 - Math.pow(1 - t, 4);
+
+  /** Call step(0..1) every frame. A timer guarantees the end state if frames are throttled. */
+  function tween(step, duration = MOTION_MS) {
+    let done = false;
+    const start = performance.now();
+    const finish = () => { if (!done) { done = true; step(1); } };
+    const frame = (now) => {
+      if (done) return;
+      const t = Math.min(1, Math.max(0, (now - start) / duration));
+      if (t >= 1) { finish(); return; }
+      step(easeOut(t));
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+    setTimeout(finish, duration + 150);
+  }
+
+  const canAnimate = () => !reducedMotion && document.visibilityState === "visible";
+
+  /** A number that counts from its last shown value; screen readers only get the final one. */
+  const shownNumbers = new Map();
+  function countUp(key, to, format) {
+    const from = shownNumbers.get(key) || 0;
+    shownNumbers.set(key, to);
+    if (!canAnimate() || typeof to !== "number" || from === to) return h("span", { text: format(to) });
+    const visual = h("span", { "aria-hidden": "true", text: format(from) });
+    tween((p) => { visual.textContent = format(p === 1 ? to : from + (to - from) * p); });
+    return h("span", {}, visual, h("span", { class: "sr-only", text: format(to) }));
+  }
+
+  /** Slide a segmented control's background to its selected button. */
+  function moveThumb(group) {
+    const on = group.querySelector('[aria-checked="true"], [aria-pressed="true"]');
+    if (!on) return;
+    group.style.setProperty("--x", `${on.offsetLeft}px`);
+    group.style.setProperty("--w", `${on.offsetWidth}px`);
+    requestAnimationFrame(() => group.classList.add("is-ready"));
+  }
+  const moveThumbs = () => document.querySelectorAll(".segmented").forEach(moveThumb);
+
+  /** Fade sections in as they scroll into view, and draw their marks at that moment. */
+  function setupReveal() {
+    const cards = document.querySelectorAll("main .card, .kpis");
+    if (reducedMotion || !("IntersectionObserver" in window)) return;
+    cards.forEach((el) => el.classList.add("reveal"));
+    const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      observer.unobserve(entry.target);
+      entry.target.classList.add("in");
+      if (entry.target.contains($("monthly-chart"))) drawChartIn();
+      if (entry.target.contains($("quality"))) renderQuality();
+    }), { threshold: 0.12 });
+    cards.forEach((el) => observer.observe(el));
+  }
+
   // ------------------------------------------------------------------ tooltip
   const tip = $("tip");
 
@@ -174,10 +232,14 @@
     syncThemeButton();
     $("theme-toggle").addEventListener("click", () => {
       const next = effectiveTheme() === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
+      const apply = () => {
+        document.documentElement.setAttribute("data-theme", next);
+        syncThemeButton();
+        if (state.data) renderMonthly();
+      };
       try { localStorage.setItem(THEME_KEY, next); } catch (e) { /* not persisted; fine */ }
-      syncThemeButton();
-      if (state.data) renderMonthly();
+      if (document.startViewTransition && canAnimate()) document.startViewTransition(apply);
+      else apply();
     });
     darkQuery.addEventListener("change", () => {
       syncThemeButton();
@@ -233,6 +295,7 @@
         b.tabIndex = on ? 0 : -1;
         if (on && focus) b.focus();
       });
+      moveThumb(group);
       try { history.replaceState(null, "", value === ALL ? window.location.pathname + window.location.search : `#year=${value}`); } catch (e) { /* ignore */ }
       renderFiltered();
     };
@@ -255,7 +318,9 @@
     metricButtons.forEach((b) => b.addEventListener("click", () => {
       state.metric = b.dataset.metric;
       metricButtons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      moveThumb($("metric-toggle"));
       renderMonthly();
+      drawChartIn();
     }));
   }
 
@@ -275,7 +340,7 @@
     return { direction, tone, text, words };
   }
 
-  function kpiCard({ label, value, title, foot, change, compareYear, hero }) {
+  function kpiCard({ id, label, num, format, title, foot, change, compareYear }) {
     const footer = h("div", { class: "kpi-foot" });
     if (change) {
       footer.append(
@@ -284,9 +349,9 @@
         h("span", { class: "sr-only", text: `${change.words} versus ${compareYear}.` }));
     }
     if (foot) footer.append(h("span", { text: foot }));
-    return h("article", { class: `kpi${hero ? " kpi-hero" : ""}` },
+    return h("article", { class: "kpi" },
       h("h3", { class: "kpi-label", style: "margin:0", text: label }),
-      h("p", { class: "kpi-value", style: "margin:0", title: title || null, text: value }),
+      h("p", { class: "kpi-value", style: "margin:0", title: title || null }, countUp(id, num, format)),
       footer);
   }
 
@@ -298,33 +363,113 @@
     const p = prevYear ? summary.periods[prevYear] : null;
     const d = (key, opts) => (p ? delta(k[key], p[key], opts) : null);
     const cards = [
-      { label: `Revenue, ${periodLabel()}`, value: usdCompact(k.revenue), title: usd2(k.revenue), hero: true,
+      { label: `Revenue, ${periodLabel()}`, id: "revenue", num: k.revenue, format: usd, title: usd2(k.revenue),
         change: d("revenue"), foot: `${int(k.units_sold)} units sold` },
-      { label: "Gross margin", value: pct(k.margin_pct), change: d("margin_pct", { kind: "points" }),
+      { label: "Gross margin", id: "margin", num: k.margin_pct, format: pct, change: d("margin_pct", { kind: "points" }),
         foot: `${usdCompact(k.gross_margin)} gross profit` },
-      { label: "Completed orders", value: int(k.completed_orders), change: d("completed_orders"),
+      { label: "Completed orders", id: "orders", num: k.completed_orders, format: int, change: d("completed_orders"),
         foot: `of ${int(k.total_orders)} placed` },
-      { label: "Average order value", value: usd2(k.avg_order_value), change: d("avg_order_value") },
-      { label: "Return rate", value: pct(k.returned_rate), change: d("returned_rate", { kind: "points", upIsGood: false }),
+      { label: "Average order value", id: "aov", num: k.avg_order_value, format: usd2, change: d("avg_order_value") },
+      { label: "Return rate", id: "returns", num: k.returned_rate, format: pct, change: d("returned_rate", { kind: "points", upIsGood: false }),
         foot: `${int(k.returned_orders)} orders returned` },
-      { label: "Walk-in share", value: pct(k.walk_in_share), change: d("walk_in_share", { kind: "points", neutral: true }),
-        foot: "orders without a customer account" },
+      { label: "Walk-in share", id: "walkin", num: k.walk_in_share, format: pct, change: d("walk_in_share", { kind: "points", neutral: true }),
+        foot: "orders with no account" },
     ];
     const yoy = summary.yoy;
     if (yoy) {
       cards.push({
-        label: `Revenue growth, ${yoy.current_year} vs ${yoy.previous_year}`,
-        value: signedPct(yoy.revenue_growth),
-        foot: `Orders ${signedPct(yoy.orders_growth)} · AOV ${signedPct(yoy.aov_growth)} · margin ${pts(yoy.margin_pct_change)}`,
+        label: `Growth, ${yoy.current_year} vs ${yoy.previous_year}`,
+        id: "growth", num: yoy.revenue_growth, format: signedPct,
+        foot: `Orders\u00a0${signedPct(yoy.orders_growth)} · AOV\u00a0${signedPct(yoy.aov_growth)}`,
       });
     }
-    $("kpis").replaceChildren(...cards.map((c) => kpiCard({ ...c, compareYear: prevYear })));
+    const [hero, ...rest] = cards.map((c) => kpiCard({ ...c, compareYear: prevYear }));
+    $("hero-kpi").replaceChildren(hero);
+    $("kpis").replaceChildren(...rest);
+  }
+
+  // ------------------------------------------------------------------ hero chart
+  /** Every month's revenue in one line, with the selected year highlighted. */
+  function renderHeroChart() {
+    const box = $("hero-chart");
+    const months = state.data.monthly.months || [];
+    const w = box.clientWidth, hgt = box.clientHeight;
+    if (months.length < 2 || !w) return;
+    const top = 26, bottom = 26, side = 8;
+    const max = Math.max(...months.map((m) => m.revenue || 0)) || 1;
+    const x = (i) => side + (i * (w - 2 * side)) / (months.length - 1);
+    const y = (v) => hgt - bottom - ((v || 0) / max) * (hgt - top - bottom);
+    const line = (idx) => idx.map((i, n) => `${n ? "L" : "M"}${x(i).toFixed(1)},${y(months[i].revenue).toFixed(1)}`).join("");
+    const all = months.map((_, i) => i);
+    const on = state.year === ALL ? all : all.filter((i) => String(months[i].year) === state.year);
+    const first = on[0], last = on[on.length - 1];
+    const peak = on.reduce((best, i) => (months[i].revenue > months[best].revenue ? i : best), first);
+    const base = hgt - bottom;
+    const peakAnchor = x(peak) > w - 90 ? "end" : x(peak) < 90 ? "start" : "middle";
+    const text = (attrs, value) => s("text", attrs, document.createTextNode(value));
+
+    const cursorLine = s("line", { y1: top, y2: base, stroke: "var(--hero-ink-2)", "stroke-width": "1" });
+    const cursorDot = s("circle", { r: "5", fill: "var(--hero-line)", stroke: "var(--hero)", "stroke-width": "2" });
+    const svg = s("svg", { viewBox: `0 0 ${w} ${hgt}`, role: "img",
+      "aria-label": `Monthly revenue, ${monthLabel(months[first].month)} to ${monthLabel(months[last].month)}. Peak ${usd(months[peak].revenue)} in ${monthLabel(months[peak].month)}. The monthly table below lists every value.` },
+      s("defs", {}, s("linearGradient", { id: "hero-fill", x1: "0", y1: "0", x2: "0", y2: "1" },
+        s("stop", { offset: "0", "stop-color": "var(--hero-line)", "stop-opacity": "0.32" }),
+        s("stop", { offset: "1", "stop-color": "var(--hero-line)", "stop-opacity": "0" }))),
+      s("line", { x1: side, x2: w - side, y1: base, y2: base, stroke: "var(--hero-prior)", "stroke-width": "1" }),
+      s("g", { class: "hero-plot" },
+        s("path", { d: line(all), fill: "none", stroke: "var(--hero-prior)", "stroke-width": "2", "stroke-linejoin": "round" }),
+        s("path", { d: `${line(on)}L${x(last)},${base}L${x(first)},${base}Z`, fill: "url(#hero-fill)" }),
+        s("path", { d: line(on), fill: "none", stroke: "var(--hero-line)", "stroke-width": "2.5", "stroke-linejoin": "round", "stroke-linecap": "round" }),
+        s("circle", { cx: x(peak), cy: y(months[peak].revenue), r: "4.5", fill: "var(--hero-line)", stroke: "var(--hero)", "stroke-width": "2" }),
+        text({ class: "peak", x: x(peak), y: y(months[peak].revenue) - 12, "text-anchor": peakAnchor }, `${usdCompact(months[peak].revenue)} in ${monthLabel(months[peak].month)}`)),
+      reducedMotion ? null : s("circle", { class: "hero-pulse", cx: x(peak), cy: y(months[peak].revenue), r: "4.5", fill: "var(--hero-line)", opacity: "0" }),
+      text({ x: side, y: hgt - 6 }, monthLabel(months[0].month)),
+      text({ x: w - side, y: hgt - 6, "text-anchor": "end" }, monthLabel(months[months.length - 1].month)),
+      s("g", { class: "hero-cursor" }, cursorLine, cursorDot));
+    svg.addEventListener("pointermove", (e) => {
+      const rect = svg.getBoundingClientRect();
+      const i = Math.min(months.length - 1, Math.max(0, Math.round(((e.clientX - rect.left - side) / (w - 2 * side)) * (months.length - 1))));
+      cursorLine.setAttribute("x1", x(i));
+      cursorLine.setAttribute("x2", x(i));
+      cursorDot.setAttribute("cx", x(i));
+      cursorDot.setAttribute("cy", y(months[i].revenue));
+      showTip([usd(months[i].revenue), monthLabel(months[i].month), `${int(months[i].completed_orders)} completed orders`], e.clientX, e.clientY);
+    });
+    svg.addEventListener("pointerleave", hideTip);
+    box.replaceChildren(svg);
   }
 
   // ------------------------------------------------------------------ monthly chart
+  /** Draws the lines from left to right: datasets are clipped to chart.$drawn (0..1). */
+  const drawIn = {
+    id: "drawIn",
+    beforeDatasetsDraw(chart) {
+      const { ctx, chartArea: a } = chart;
+      const drawn = chart.$drawn ?? 1;
+      ctx.save();
+      if (drawn < 1) {
+        ctx.beginPath();
+        ctx.rect(a.left - 8, 0, (a.right - a.left + 16) * drawn, chart.height);
+        ctx.clip();
+      }
+    },
+    afterDatasetsDraw(chart) { chart.ctx.restore(); },
+  };
+
+  function drawChartIn() {
+    const chart = state.chart;
+    if (!chart || !canAnimate()) return;
+    tween((p) => {
+      if (state.chart !== chart) return; // replaced meanwhile
+      chart.$drawn = p;
+      chart.draw();
+    }, 1100);
+  }
+
   const endLabels = {
     id: "endLabels",
     afterDatasetsDraw(chart) {
+      if ((chart.$drawn ?? 1) < 0.98) return;
       const points = chart.data.datasets.map((ds, i) => {
         const meta = chart.getDatasetMeta(i);
         const last = meta.data[meta.data.length - 1];
@@ -395,8 +540,10 @@
         label: String(year),
         data: values,
         borderColor: withAlpha(colour, alpha),
-        backgroundColor: withAlpha(colour, alpha),
-        borderWidth: 2,
+        pointBackgroundColor: withAlpha(colour, alpha),
+        backgroundColor: ({ chart }) => areaFill(chart, colour, dim ? 0.05 : 0.2),
+        fill: isLatest && metric.zero ? "start" : false, // no area on a cut-off axis
+        borderWidth: isLatest ? 2.5 : 2,
         borderCapStyle: "round",
         borderJoinStyle: "round",
         tension: 0,
@@ -416,11 +563,11 @@
     state.chart = new window.Chart($("monthly-chart"), {
       type: "line",
       data: { labels, datasets },
-      plugins: [endLabels],
+      plugins: [drawIn, endLabels],
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: reducedMotion ? false : { duration: 250 },
+        animation: false, // drawChartIn() animates instead
         interaction: { mode: "index", intersect: false },
         layout: { padding: { top: 8, right: 40 } },
         plugins: {
@@ -466,6 +613,15 @@
         },
       },
     });
+  }
+
+  /** Vertical gradient from the line's colour down to nothing at the axis. */
+  function areaFill(chart, colour, alpha) {
+    if (!chart.chartArea) return "transparent";
+    const gradient = chart.ctx.createLinearGradient(0, chart.chartArea.top, 0, chart.chartArea.bottom);
+    gradient.addColorStop(0, withAlpha(colour, alpha));
+    gradient.addColorStop(1, withAlpha(colour, 0));
+    return gradient;
   }
 
   /** Apply an alpha to a #rrggbb colour (Chart.js needs a concrete colour, not a CSS var). */
@@ -523,7 +679,7 @@
       lastIdx !== undefined ? s("circle", { cx: x(lastIdx), cy: y(nums[lastIdx]), r: "2.75", style: "fill:var(--accent);stroke:var(--surface)", "stroke-width": "1.5" }) : null);
   }
 
-  function renderStores() {
+  function renderStores({ sorting = false } = {}) {
     const { stores = [], months = [] } = state.data.stores;
     const rows = stores
       .map((store) => ({ ...store, ...(store.periods[state.year] || {}) }))
@@ -556,7 +712,7 @@
         type: "button", class: "sort-btn",
         onclick: () => {
           state.sort = active ? { key, dir: dir === "asc" ? "desc" : "asc" } : { key: col.key, dir: col.type === "text" ? "asc" : "desc" };
-          renderStores();
+          renderStores({ sorting: true });
           table.tHead.querySelector(`[data-key="${col.key}"]`)?.focus();
         },
         "data-key": col.key,
@@ -564,7 +720,10 @@
       return th;
     })));
 
-    table.tBodies[0].replaceChildren(...rows.map((r) => h("tr", {},
+    const body = table.tBodies[0];
+    const before = new Map(Array.from(body.rows, (row) => [row.dataset.store, row.getBoundingClientRect().top]));
+    body.classList.toggle("draw", !sorting);
+    body.replaceChildren(...rows.map((r, i) => h("tr", { "data-store": r.store_key, style: `--i:${i}` },
       h("th", { scope: "row" }, h("div", { class: "store-cell" },
         h("span", { class: "rank", title: "Revenue rank", text: String(rank.get(r.store_key)) }),
         h("span", { class: "store-name" }, r.store_name.replace(/^Dukaan\s+/, ""),
@@ -577,24 +736,36 @@
       h("td", { class: "num col-hide-sm", text: int(r.completed_orders) }),
       h("td", { class: "num col-hide-xs", text: pct(r.returned_rate) }),
       h("td", {}, sparkline(r.sparkline || [], months, state.year)))));
+
+    // Slide rows from their old position to the new one.
+    if (!canAnimate()) return;
+    for (const row of body.rows) {
+      const shift = before.has(row.dataset.store) ? before.get(row.dataset.store) - row.getBoundingClientRect().top : 0;
+      if (shift) row.animate([{ transform: `translateY(${shift}px)` }, { transform: "none" }], { duration: 550, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+    }
   }
 
   // ------------------------------------------------------------------ categories
+  const lastWidths = new Map(); // category -> bar width, so a year change grows from there
+
   function renderCategories() {
     const items = (state.data.categories.periods[state.year] || []).slice().sort((a, b) => (b.revenue || 0) - (a.revenue || 0));
     const max = items.length ? items[0].revenue || 1 : 1;
-    $("categories").replaceChildren(...items.map((c) => {
+    $("categories").replaceChildren(...items.map((c, i) => {
       const unknown = c.category === "Unknown";
       const name = unknown ? "Unknown product" : c.category;
       const share = pct(c.revenue_share);
       const lines = [name, `${usd2(c.revenue)} revenue (${share} of total)`,
         unknown ? "Margin unknown: product missing from the catalogue" : `${pct(c.margin_pct)} gross margin`,
         `${int(c.units_sold)} units sold`];
-      const row = h("li", { class: "bar-row" },
+      const width = `calc((100% - 118px) * ${(c.revenue || 0) / max})`;
+      const from = lastWidths.get(c.category) || "0px";
+      lastWidths.set(c.category, width);
+      const row = h("li", { class: "bar-row", style: `--i:${from === "0px" ? i : 0}` },
         h("div", { class: "bar-label", title: name }, name,
           h("span", { class: "store-meta", text: unknown ? "margin n/a" : `${pct(c.margin_pct)} margin` })),
         h("div", { class: "bar-track" },
-          h("span", { class: `bar-fill${unknown ? " is-unknown" : ""}`, style: `width:calc((100% - 118px) * ${(c.revenue || 0) / max})` }),
+          h("span", { class: `bar-fill${unknown ? " is-unknown" : ""}`, style: `--from:${from};width:${width}` }),
           h("span", { class: "bar-value" }, h("strong", { text: usdCompact(c.revenue) }), ` ${share}`)));
       attachTip(row, lines);
       return row;
@@ -607,6 +778,8 @@
     const ordered = PAYMENT_ORDER.filter((p) => known.includes(p)).concat(known.filter((p) => !PAYMENT_ORDER.includes(p)));
     return ordered.map((p, i) => ({ id: p, slot: i < 4 ? i + 1 : null }));
   }
+
+  const lastShares = new Map(); // channel|payment -> share, so a year change slides from there
 
   function renderMix() {
     const slots = paymentSlots();
@@ -621,13 +794,17 @@
       return { channel, parts, revenue: parts.reduce((sum, c) => sum + (c.revenue || 0), 0) };
     }).sort((a, b) => b.revenue - a.revenue);
 
-    $("mix").replaceChildren(...channels.map(({ channel, parts, revenue }) => {
-      const bar = h("div", { class: "mix-bar" });
+    $("mix").replaceChildren(...channels.map(({ channel, parts, revenue }, i) => {
+      const seen = parts.some((p) => lastShares.has(`${channel}|${p.payment_method}`));
+      const bar = h("div", { class: `mix-bar${seen ? "" : " first"}`, style: `--i:${i}` });
       slots.forEach(({ id, slot }) => {
         const part = parts.find((p) => p.payment_method === id);
         if (!part || !part.revenue) return;
         const share = part.revenue / (revenue || 1);
-        const seg = h("div", { class: "mix-seg", "data-slot": slot || "x", style: `flex:${part.revenue} 1 0;background:${colour(slot)}` },
+        const key = `${channel}|${id}`;
+        const from = lastShares.has(key) ? `--from:${lastShares.get(key)};` : "";
+        lastShares.set(key, share);
+        const seg = h("div", { class: "mix-seg", "data-slot": slot || "x", style: `${from}flex:${share} 1 0;background:${colour(slot)}` },
           h("span", { class: "seg-label", "aria-hidden": "true", text: F.pct0.format(share) }));
         attachTip(seg, [`${paymentName(id)} · ${channelName(channel)}`, `${usd2(part.revenue)} (${pct(share)} of channel revenue)`, `${int(part.completed_orders)} completed orders`]);
         bar.append(seg);
@@ -638,6 +815,7 @@
         bar);
     }));
     requestAnimationFrame(fitSegmentLabels);
+    setTimeout(fitSegmentLabels, MOTION_MS); // again once the segments have settled
   }
 
   /** A segment label that doesn't fit with padding is hidden; the tooltip and legend carry it. */
@@ -651,59 +829,47 @@
   }
 
   // ------------------------------------------------------------------ quality
-  const QUALITY_ICONS = {
-    copy: "M8 8h11v11H8zM5 16V5h11",
-    merge: "M6 4v5a5 5 0 0 0 5 5h7M15 11l3 3-3 3M6 20v-4",
-    user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM4 21a8 8 0 0 1 16 0",
-    box: "M3 7l9-4 9 4-9 4-9-4ZM3 7v10l9 4 9-4V7M12 11v10",
-    zero: "M12 4c-3.5 0-5 3.5-5 8s1.5 8 5 8 5-3.5 5-8-1.5-8-5-8ZM8 18 16 6",
-    mail: "M3 6h18v12H3zM3 7l9 6 9-6",
-  };
-
   function renderQuality() {
+    shownNumbers.forEach((_, key) => { if (key.startsWith("quality ")) shownNumbers.delete(key); }); // count from 0 each time
     const q = state.data.quality || {};
     const share = (n, d) => (d ? pct(n / d) : dash);
     const tiles = [];
     if (q.duplicate_customers_removed) {
       const t = q.duplicate_customers_removed;
-      tiles.push({ icon: "copy", value: int(t.count), label: "duplicate customer rows removed",
+      tiles.push({ count: t.count, label: "duplicate customer rows removed",
         detail: `${int(t.raw_rows)} raw rows became ${int(t.clean_rows)} unique customers.`, model: "stg_customers" });
     }
     if (q.resent_orders_collapsed) {
       const t = q.resent_orders_collapsed;
-      tiles.push({ icon: "merge", value: int(t.count), label: "re-sent orders collapsed",
+      tiles.push({ count: t.count, label: "re-sent orders collapsed",
         detail: `${int(t.raw_rows)} raw rows became ${int(t.clean_rows)} orders; the latest version of each wins.`, model: "stg_orders" });
     }
     if (q.walk_in_orders) {
       const t = q.walk_in_orders;
-      tiles.push({ icon: "user", value: int(t.count), label: "walk-in orders",
+      tiles.push({ count: t.count, label: "walk-in orders",
         detail: `${pct(t.share)} of orders have no customer; they map to the Walk-in member (customer_key = -1).`, model: "dim_customer" });
     }
     if (q.orphan_product_lines) {
       const t = q.orphan_product_lines;
-      tiles.push({ icon: "box", value: int(t.count), label: "order lines with an unknown product",
+      tiles.push({ count: t.count, label: "order lines with an unknown product",
         detail: `${int(t.product_ids)} product ids missing from the catalogue. ${usd2(t.revenue)} of revenue kept under Unknown product, with margin left null.`, model: "fct_sales" });
     }
     if (q.blank_discounts_zeroed) {
       const t = q.blank_discounts_zeroed;
       const lines = q.orphan_product_lines ? q.orphan_product_lines.order_lines : null;
-      tiles.push({ icon: "zero", value: int(t.count), label: "blank discounts read as $0",
+      tiles.push({ count: t.count, label: "blank discounts read as $0",
         detail: lines ? `${share(t.count, lines)} of order lines had no discount value.` : "Empty discount fields mean no discount.", model: "stg_order_items" });
     }
     if (q.emails_normalised) {
       const t = q.emails_normalised;
-      tiles.push({ icon: "mail", value: int(t.count), label: "emails trimmed and lower-cased",
+      tiles.push({ count: t.count, label: "emails trimmed and lower-cased",
         detail: `Plus ${int(t.blank_to_null)} blank emails stored as null.`, model: "stg_customers" });
     }
     $("quality").replaceChildren(...tiles.map((t) => h("article", { class: "q-tile" },
-      h("div", { class: "q-icon", "aria-hidden": "true" },
-        s("svg", { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" },
-          s("path", { d: QUALITY_ICONS[t.icon] }))),
-      h("div", { class: "q-body" },
-        h("p", { class: "q-value", style: "margin:0", text: t.value }),
-        h("h3", { class: "q-label", style: "margin:0", text: t.label }),
-        h("p", { class: "q-detail", text: t.detail }),
-        h("p", { class: "q-model", style: "margin-bottom:0" }, "Fixed in ", h("code", { text: t.model }))))));
+      h("p", { class: "q-value", style: "margin:0" }, countUp(`quality ${t.label}`, t.count, int)),
+      h("h3", { class: "q-label", style: "margin:0", text: t.label }),
+      h("p", { class: "q-detail", text: t.detail }),
+      h("p", { class: "q-model", style: "margin-bottom:0" }, "Fixed in ", h("code", { text: t.model })))));
   }
 
   // ------------------------------------------------------------------ orchestration
@@ -712,6 +878,7 @@
       ? "Revenue counts completed orders only. Amounts in USD."
       : `Showing ${state.year}${state.data.summary.periods[String(Number(state.year) - 1)] ? `, compared with ${Number(state.year) - 1}` : ""}. Revenue counts completed orders only.`;
     renderKpis();
+    renderHeroChart();
     renderMonthly();
     renderStores();
     renderCategories();
@@ -719,6 +886,7 @@
   }
 
   async function init() {
+    if (!reducedMotion) document.documentElement.classList.add("motion");
     setupTheme();
     try {
       const values = await Promise.all(DATA_FILES.map(loadJSON));
@@ -728,6 +896,8 @@
       renderMonthlyTable();
       renderQuality();
       renderFiltered();
+      moveThumbs();
+      setupReveal();
     } catch (error) {
       console.error(error);
       showError(error);
@@ -740,8 +910,9 @@
     let resizeTimer;
     window.addEventListener("resize", () => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(fitSegmentLabels, 120);
+      resizeTimer = setTimeout(() => { fitSegmentLabels(); moveThumbs(); renderHeroChart(); }, 120);
     });
+    if (document.fonts) document.fonts.ready.then(moveThumbs);
     window.addEventListener("scroll", hideTip, { passive: true });
   }
 
