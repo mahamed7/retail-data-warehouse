@@ -34,8 +34,8 @@ flowchart LR
 | `dbt_build` | `dbt build --profiles-dir . --vars '{"run_date": "{{ ds }}"}'` | Builds and tests every model. `run_date` is available to date-aware models later on |
 | `publish_dashboard_data` | `python dashboard/export_data.py --out dashboard/data` | Refreshes the dashboard JSON |
 
-Schedule: `@daily` from **2024-01-01** to **2025-12-31** (the synthetic sales period), so the
-DAG has exactly 731 runs, one per day of 2024 and 2025.
+Schedule: `@daily` from **2024-01-01** to **2026-01-14**, so the DAG has exactly 745
+runs: one per day of the 2024-2025 sales period, plus 14 days of late cancellations and returns.
 
 ### Configuration
 
@@ -90,8 +90,8 @@ the warehouse and the Airflow history.
 
 ### Trigger runs
 
-The DAG starts **paused**. Unpausing it in the UI schedules every day of the sales period
-(731 runs, one after another). For a demo, backfill a short window instead:
+The DAG starts **paused**. Unpausing it in the UI schedules every batch day
+(745 runs, one after another). For a demo, backfill a short window instead:
 
 ```bash
 docker compose -f orchestration/docker-compose.airflow.yml exec airflow \
@@ -118,7 +118,8 @@ every task is keyed on `--run-date`, this replaces that day's data instead of du
 - the DAG imports without errors and `dukaan_daily_elt` exists;
 - the task ids match and the dependency chain is exactly
   `extract → load → quality_gate → dbt_source_freshness → dbt_build → publish_dashboard_data`;
-- the schedule is daily, the first run covers 2024-01-01, and no run is scheduled after 2025-12-31;
+- the schedule is daily, the first run covers 2024-01-01, and runs continue through
+  the late updates to 2026-01-14 and stop there;
 - `catchup` is on and `max_active_runs` is 1;
 - every task has retries, a 5-minute retry delay, an execution timeout, `depends_on_past` and the
   failure callback, and the callback logs a structured alert;

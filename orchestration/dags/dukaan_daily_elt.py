@@ -52,9 +52,10 @@ log = logging.getLogger("dukaan.alerts")
 
 DAG_ID = "dukaan_daily_elt"
 
-# The synthetic sales period from docs/data-contract.md. One DAG run per day.
+# Batch days from docs/data-contract.md, one DAG run per day. Sales stop on 2025-12-31, but
+# late cancellations and returns keep arriving until 2026-01-14.
 SALES_START = pendulum.datetime(2024, 1, 1, tz="UTC")
-SALES_END = pendulum.datetime(2025, 12, 31, tz="UTC")
+LAST_BATCH = pendulum.datetime(2026, 1, 14, tz="UTC")
 
 REPO_DIR: str = os.environ.get("DUKAAN_REPO_DIR", "/opt/dukaan")
 WAREHOUSE_DIR: str = posixpath.join(REPO_DIR, "warehouse")
@@ -121,7 +122,8 @@ default_args: dict[str, Any] = {
 DOC_MD = """
 ### Dukaan Retail: daily ELT
 
-One run per business day (`ds`) of the synthetic sales period, 2024-01-01 to 2025-12-31.
+One run per batch day (`ds`), 2024-01-01 to 2026-01-14: the synthetic sales period to
+2025-12-31, then two weeks of late cancellations and returns.
 
 | Task | Command (run from the repository) |
 | --- | --- |
@@ -163,7 +165,7 @@ with DAG(
     description="Daily extract, load, quality gate, dbt build and dashboard export for Dukaan Retail.",
     schedule="@daily",
     start_date=SALES_START,
-    end_date=SALES_END,
+    end_date=LAST_BATCH,
     catchup=True,
     max_active_runs=1,
     dagrun_timeout=timedelta(hours=2),

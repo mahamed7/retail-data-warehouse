@@ -64,8 +64,8 @@ services:
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:airflow@airflow-db:5432/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
-      # New DAGs start paused: unpausing dukaan_daily_elt schedules every day of the
-      # sales period (about 730 runs). Use `airflow dags backfill` for a short window.
+      # New DAGs start paused: unpausing dukaan_daily_elt schedules every
+      # batch day (745 runs). Use `airflow dags backfill` for a short window.
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
       AIRFLOW__SCHEDULER__DAG_DIR_LIST_INTERVAL: "30"
       AIRFLOW__WEBSERVER__BASE_URL: http://localhost:8080

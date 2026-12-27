@@ -150,12 +150,24 @@ def test_first_run_covers_first_sales_day(dag: DAG) -> None:
     assert first.data_interval.end - first.data_interval.start == timedelta(days=1)
 
 
-def test_no_runs_after_sales_period(dag: DAG) -> None:
-    last = DataInterval(
+def test_runs_cover_late_updates_after_sales_period(dag: DAG) -> None:
+    """Late cancellations and returns arrive until 2026-01-14, after sales stop."""
+    interval = DataInterval(
         pendulum.datetime(2025, 12, 31, tz="UTC"), pendulum.datetime(2026, 1, 1, tz="UTC")
     )
+    run_dates = []
+    while (run := dag.next_dagrun_info(interval)) is not None and len(run_dates) < 30:
+        interval = run.data_interval
+        run_dates.append(interval.start.to_date_string())
+    assert run_dates == [f"2026-01-{day:02d}" for day in range(1, 15)]
+
+
+def test_no_runs_after_last_batch(dag: DAG) -> None:
+    last = DataInterval(
+        pendulum.datetime(2026, 1, 14, tz="UTC"), pendulum.datetime(2026, 1, 15, tz="UTC")
+    )
     assert dag.next_dagrun_info(last) is None
-    assert dag.end_date == pendulum.datetime(2025, 12, 31, tz="UTC")
+    assert dag.end_date == pendulum.datetime(2026, 1, 14, tz="UTC")
 
 
 def test_catchup_and_concurrency(dag: DAG) -> None:
