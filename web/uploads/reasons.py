@@ -32,7 +32,7 @@ PATTERNS = (
     ("currency_mix", r"The file mixes currencies \(([^)]+)\)"),
     ("currency", r"The amounts are in (\w+) but"),
     ("too_large", r"The file is too large"),
-    ("unreadable", r"(?:Excel|The CSV file) could not be read"),
+    ("unreadable", r"(?:Excel|The CSV file) could not be read|This file contains instructions"),
     ("no_sales", r"no usable sales were found"),
 )
 

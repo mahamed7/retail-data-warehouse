@@ -162,6 +162,17 @@ def test_one_shop_cannot_fill_the_queue(client, shop, add):
     assert shop.uploads.count() == imports.MAX_WAITING
 
 
+def test_one_person_cannot_fill_it_with_many_shops(client, shop, make_shop, monkeypatch):
+    monkeypatch.setattr(imports, "MAX_WAITING_PER_PERSON", 2)
+    second, _ = make_shop("Second shop")
+    third, _ = make_shop("Third shop")
+    assert [send(client, each).status_code for each in (shop, second, third)] == [302, 302, 200]
+    assert "2 files are already waiting" in send(client, third).content.decode()
+    other, colleague = make_shop("Other shop", "other@example.com")
+    client.force_login(colleague)
+    assert send(client, other).status_code == 302
+
+
 def test_changes_need_post_and_a_csrf_token(shop, add):
     client = Client(enforce_csrf_checks=True)
     client.force_login(shop.members.get())
@@ -321,6 +332,26 @@ def test_one_import_per_shop_at_a_time(shop, add, make_shop):
         Upload.objects.filter(pk=second.pk).update(status=Status.RUNNING)
 
 
+def test_somebody_with_many_files_does_not_go_first_every_time(shop, add, make_shop):
+    busy = shop.members.get()
+    mine = [add(to=each, uploaded_by=busy) for each in (shop, make_shop("Second")[0], make_shop("Third")[0])]
+    other, person = make_shop("Other shop", "other@example.com")
+    theirs = [add(to=other, uploaded_by=person), add(to=other, uploaded_by=person)]
+    order = []
+    while upload := imports.claim():
+        order.append(upload)
+        imports.release(upload, status=Status.DONE)
+    assert order == [mine[0], theirs[0], mine[1], theirs[1], mine[2]]
+
+
+def test_files_of_one_shop_stay_in_order(shop, add, make_shop):
+    """The last file stays on the dashboard, so it must also be the last one imported."""
+    _, colleague = make_shop("Other shop", "other@example.com")
+    add(uploaded_by=shop.members.get(), status=Status.DONE, started_at=timezone.now())
+    older, _newer = add(uploaded_by=shop.members.get()), add(uploaded_by=colleague)
+    assert imports.claim() == older
+
+
 def test_losing_the_race_for_a_shop_is_not_an_error(shop, add, monkeypatch):
     """Another worker starts a file of the shop between our look and our claim."""
     first, second = add(), add()
@@ -415,6 +446,31 @@ def test_guard_passes_the_exit_code_and_output_and_hides_the_secret(monkeypatch)
     monkeypatch.setenv("DUKAAN_SECRET_KEY", "s3cret")
     script = "import os, sys; print('\u0634\u0627\u0647', os.environ.get('DUKAAN_SECRET_KEY')); sys.exit(2)"
     assert imports.run_pipeline([sys.executable, "-c", script]) == (2, f"\u0634\u0627\u0647 None{os.linesep}")
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="only Linux has this limit")
+def test_running_out_of_memory_is_a_plain_failure(client, shop, add, monkeypatch):
+    script = "import sys; print('started'); x = bytearray(int(sys.argv[1])); print('got it all')"
+    enough, too_much = guard.MEMORY_LIMIT // 4, guard.MEMORY_LIMIT + 1
+    assert imports.run_pipeline([sys.executable, "-c", script, str(enough)])[0] == 0
+    code, output = imports.run_pipeline([sys.executable, "-c", script, str(too_much)])
+    assert code == 1 and "MemoryError" in output and "got it all" not in output
+    monkeypatch.setattr(imports, "command_for", lambda upload: [sys.executable, "-c", script, str(too_much)])
+    upload = add()
+    work()
+    upload.refresh_from_db()
+    assert (upload.status, upload.reason) == (Status.FAILED, reasons.OURS)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows has other file permissions")
+def test_only_our_own_user_can_read_a_shops_folder(client, shop, pipeline):
+    shop.folder.mkdir(parents=True)
+    shop.folder.chmod(0o755)
+    send(client, shop, MISTAKES)
+    work()
+    assert shop.folder.stat().st_mode & 0o077 == 0
+    assert (shop.folder / "rejected_rows.csv").stat().st_mode & 0o077 == 0
+    assert Path(shop.uploads.get().rejected_file.path).stat().st_mode & 0o077 == 0
 
 
 def test_time_limit_stops_the_whole_tree(tmp_path, monkeypatch):
