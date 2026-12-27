@@ -1221,3 +1221,7 @@ msgstr "Waxaad boggan u soo dirtay wax ka badan inta uu qaadi karo. Dib u noqo o
 #, python-format
 msgid "You already have %(count)s shops, and that is the most one person can have."
 msgstr "Waxaad hore u leedahay %(count)s dukaan, waana inta ugu badan ee hal qof yeelan karo."
+
+#. check with a Somali speaker
+msgid "This file contains instructions that Excel never writes. Open it in Excel, save it again as .xlsx and use the new file."
+msgstr "Faylkan waxaa ku jira amarro uusan Excel waligiis qorin. Ku fur Excel, mar kale u kaydi .xlsx, kadibna isticmaal faylka cusub."

@@ -70,6 +70,7 @@ MESSAGES = (
       "so past margins are approximate."),
     _("%(count)s of %(products)s products have no cost, so they have no margin."),
     _("There is no receipt number, so every row counts as its own order."),
+    _("This file contains instructions that Excel never writes. Open it in Excel, save it again as .xlsx and use the new file."),
 )
 # The importer's own words that it puts inside those sentences. Other values are the shop's and stay as they are.
 WORDS = {_("date"), _("product"), _("quantity"), _("price"), _("total"), _("discount"), _("cost"), _("price or total")}
