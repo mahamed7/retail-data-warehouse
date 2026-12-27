@@ -76,7 +76,7 @@ store_months as (
         coalesce(monthly_sales.completed_orders, 0)::integer as completed_orders,
         coalesce(monthly_sales.cancelled_orders, 0)::integer as cancelled_orders,
         coalesce(monthly_sales.returned_orders, 0)::integer as returned_orders,
-        coalesce(monthly_sales.units_sold, 0)::integer as units_sold,
+        coalesce(monthly_sales.units_sold, 0)::numeric(14, 3) as units_sold,
         coalesce(monthly_sales.revenue, 0)::numeric(14, 2) as revenue,
         coalesce(monthly_sales.gross_margin, 0)::numeric(14, 2) as gross_margin,
         monthly_sales.revenue_with_known_cost

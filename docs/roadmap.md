@@ -54,11 +54,11 @@ phases 2 to 4. The interface is fixed in [data-contract.md § Daily batches](dat
 
 ## Phase 4: Raw-layer quality gate
 
-- [x] **4.1 Checks before transform.** `pipeline/check_raw.py`: 32 declarative SQL checks covering required columns, row counts, types (`pg_input_is_valid`), allowed values, date ranges, uniqueness and referential integrity. It writes a JSON report and a results-history table. Plain Python and SQL instead of Great Expectations: no heavy dependency, and every check runs inside Postgres.
+- [x] **4.1 Checks before transform.** `pipeline/check_raw.py`: 33 declarative SQL checks covering required columns, row counts, types (`pg_input_is_valid`), allowed values, date ranges, uniqueness and referential integrity. It writes a JSON report and a results-history table. Plain Python and SQL instead of Great Expectations: no heavy dependency, and every check runs inside Postgres.
 - [x] **4.2 Fail fast.** A failing batch stops the run before `dbt build`, in both CI and Airflow.
 
 > ✅ **Shipped.** In CI, a batch corrupted with status `shipped` and quantity `two` makes the gate exit 1
-> with exactly those two checks failed. After a replay it passes again (32 of 32). The full extract passes
+> with exactly those two checks failed. After a replay it passes again (33 of 33). The full extract passes
 > with one expected warning: 44 orphan product lines.
 
 ## Phase 5: Live dashboard on GitHub Pages

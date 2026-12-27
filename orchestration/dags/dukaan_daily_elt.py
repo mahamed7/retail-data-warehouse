@@ -129,7 +129,7 @@ One run per batch day (`ds`), 2024-01-01 to 2026-01-14: the synthetic sales peri
 | --- | --- |
 | `extract` | `python pipeline/generate_data.py --run-date {{ ds }}` writes `data/raw/{{ ds }}/` (adds `--include-history` when no earlier run has succeeded) |
 | `load` | `python pipeline/load_raw.py --mode append --run-date {{ ds }}` replaces that day's rows in `raw.*` |
-| `quality_gate` | `python pipeline/check_raw.py --run-date {{ ds }}` runs 32 data-contract checks on the batch; any error-level failure stops the run before dbt |
+| `quality_gate` | `python pipeline/check_raw.py --run-date {{ ds }}` runs 33 data-contract checks on the batch; any error-level failure stops the run before dbt |
 | `dbt_source_freshness` | `dbt source freshness` fails if the raw tables were not just loaded |
 | `dbt_build` | `dbt build` runs and tests staging, intermediate and marts |
 | `publish_dashboard_data` | `python dashboard/export_data.py --out dashboard/data` refreshes the dashboard JSON |

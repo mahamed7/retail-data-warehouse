@@ -6,10 +6,8 @@ data_tests:
       Completed revenue and line count in fct_sales equal the same figures
       computed directly from stg_order_items joined to the deduplicated stg_orders.
 
-  - name: assert_order_ts_within_sales_period
-    description: >
-      No order timestamp falls outside the sales period defined in the data
-      contract (vars `sales_start_date` and `sales_end_date`).
+  - name: assert_order_ts_is_plausible
+    description: No order is dated before 2000 or in the future.
 
   - name: assert_discount_not_exceeding_gross
     description: No order line has a discount larger than its gross amount.

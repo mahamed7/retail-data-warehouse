@@ -126,9 +126,9 @@ The source data has realistic problems on purpose. Each one is documented in the
 The loader lands every source column as text, so a load never fails on bad data. Bad data is
 caught next, by [`pipeline/check_raw.py`](pipeline/check_raw.py), before dbt touches it.
 
-- **32 data-contract checks** run inside PostgreSQL: row counts, integer keys, parseable
+- **33 data-contract checks** run inside PostgreSQL: row counts, integer keys, parseable
   numbers and timestamps (`pg_input_is_valid`, with every cast guarded), allowed values,
-  dates inside the sales period, "updated on the batch day", discount within the line total,
+  order dates that are plausible (not before 2000, not in the future), "updated on the batch day", discount within the line total,
   unique line ids, and referential checks to stores, customers, orders and products.
 - **Severity:** a contract breach is an `error` and stops the run (exit 1). Known, tolerated
   source issues are a `warn`: for example, the 44 lines pointing at a missing product.
@@ -140,11 +140,11 @@ From CI, a deliberately corrupted batch:
 ```text
 Quality gate FAILED for 2025-07-01: 30 passed, 0 warnings, 2 failed.
 ERROR orders.status_in_contract: 1 bad rows. Sample: [{'order_id': '118017', 'status': 'shipped', ...}]
-ERROR order_items.quantity_positive_integer: 1 bad rows. Sample: [{'order_item_id': '42649', 'quantity': 'two', ...}]
+ERROR order_items.quantity_positive: 1 bad rows. Sample: [{'order_item_id': '42649', 'quantity': 'two', ...}]
 gate exit code on corrupted batch: 1          (dbt never runs on this batch)
 ```
 
-The gate runs on the full extract (30 passed, 1 warning), on every daily batch (32 of 32),
+The gate runs on the full extract (31 passed, 1 warning), on every daily batch (33 of 33),
 over the 745-day history, and as the `quality_gate` task in Airflow.
 
 **Reconciliation tests** check that no money is created or lost between layers:
@@ -181,6 +181,15 @@ dbt docs generate --profiles-dir . && dbt docs serve --profiles-dir .   # browse
 Connection settings come from the standard `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD` and
 `PGDATABASE` variables. Defaults match `docker-compose.yml`.
 
+### Use your own shop's sales
+
+```bash
+python pipeline/run_shop.py sales.xlsx --shop "Hodan Mini Market"
+```
+
+This reads a shop's own Excel or CSV file, explains any rows it cannot use, and builds a private
+dashboard in a separate database. See [Use it with your own shop](docs/import-your-shop.md).
+
 Then ask the warehouse questions. A few examples are in [`warehouse/analyses`](warehouse/analyses):
 
 ```sql
@@ -193,13 +202,14 @@ order by revenue desc;
 
 ## Continuous integration
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs three jobs on every push:
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs these checks on every push:
 
 | Job | What it proves |
 | --- | --- |
 | **Full refresh** | `pytest` (78 tests), generate, load, `dbt source freshness`, `dbt build`, `dbt docs`, then export the dashboard data from the marts |
 | **Daily batches** | Loads 2025-06-28 to 2025-07-03 **one day at a time**, running the quality gate and `dbt build` after each day. Then it **corrupts a batch** and asserts that the gate rejects it, and **replays a day** to show that row counts and revenue don't change (an idempotent load) |
 | **Full history** *(in the full refresh job)* | Builds the same two years from **745 daily batches** in a second database, and asserts that lines and revenue match the full refresh exactly. The dashboard is exported from this point-in-time warehouse |
+| **Shop import** | A CSV and an Excel file from an example shop become private dashboards whose figures equal the file to the cent; a newer file replaces the old figures; a file with mistakes changes nothing |
 | **Airflow DAG integrity** | The `dukaan_daily_elt` DAG parses on Airflow 2.10, has the right task chain and schedule, and every command renders for a given run date (28 tests) |
 
 ### Daily batches (v2)
@@ -302,7 +312,10 @@ The `mart_monthly_store_performance` table for December 2025:
 retail-data-warehouse/
 ├── pipeline/
 │   ├── generate_data.py       # Extract: full extract or one batch per day
-│   └── load_raw.py            # Load: full refresh or idempotent daily append
+│   ├── load_raw.py            # Load: full refresh or idempotent daily append
+│   ├── check_raw.py           # Quality gate on raw, before dbt
+│   ├── import_shop.py         # A shop's own CSV or Excel file to the extracts above
+│   └── run_shop.py            # From a shop's file to its private dashboard
 ├── tests/                     # pytest unit tests for the pipeline
 ├── warehouse/                 # dbt project
 │   ├── models/
@@ -314,7 +327,9 @@ retail-data-warehouse/
 │   └── analyses/              # business-question SQL
 ├── orchestration/             # Airflow DAG, local Airflow stack, DAG tests
 ├── dashboard/                 # static dashboard + export from the marts
+├── examples/                  # example shop files to try the import with
 ├── docs/
+│   ├── import-your-shop.md    # how to use it with a real shop
 │   ├── data-contract.md       # source-to-warehouse agreement (full + daily)
 │   └── roadmap.md             # v2 phases and tasks
 ├── docker-compose.yml

@@ -1,0 +1,128 @@
+Date,Receipt No,Product,Category,Qty,Price,Total,Cost,Customer,Phone,Payment,Branch,Status
+03/01/2026,1001,Phone Charger,Electronics,1,$4.50,$4.50,5.00,hodan warsame,+252 63 4123456,Card,Main Branch,Paid
+03/01/2026,1002,Sugar,Groceries,2.75,$1.10,$3.03,0.92,Axmed Cali,0634555111,Deyn,Main Branch,Paid
+03/01/2026,1002,Basmati Rice,Groceries,2.75,$1.40,$3.85,1.05,Axmed Cali,0634555111,Deyn,Main Branch,Paid
+03/01/2026,1002,Laundry Soap,Cleaning,1,$0.75,$0.75,0.50,Axmed Cali,0634555111,Deyn,Main Branch,Paid
+04/01/2026,1003,Laundry Soap,Cleaning,1,$0.75,$0.75,0.50,,,Cash,Main Branch,Paid
+07/01/2026,1004,Phone Charger,Electronics,4,$4.50,$18.00,5.00,Hodan Warsame,063 4123456,ZAAD,Main Branch,Paid
+07/01/2026,1004,Sugar,Groceries,0.5,$1.10,$0.55,0.92,Hodan Warsame,063 4123456,ZAAD,Main Branch,Paid
+07/01/2026,1004,Cooking Oil 1L,Groceries,1,$2.25,$2.25,1.90,Hodan Warsame,063 4123456,ZAAD,Main Branch,Paid
+07/01/2026,1005,Bananas,Fruit,0.5,$0.95,$0.48,,Axmed Cali,0634555111,Deyn,Main Branch,Paid
+09/01/2026,1006,Sugar,Groceries,2.75,$1.10,$3.03,0.92,Hodan Warsame,063 4123456,Deyn,Main Branch,Paid
+09/01/2026,1006,Camel Milk 1L,Dairy,3,$1.80,$5.40,1.35,Hodan Warsame,063 4123456,Deyn,Main Branch,Paid
+09/01/2026,1006,Bananas,Fruit,2.75,$0.95,$2.61,,Hodan Warsame,063 4123456,Deyn,Main Branch,Paid
+12/01/2026,1007,Laundry Soap,Cleaning,2,$0.75,$1.50,0.50,Axmed Cali,0634555111,e-Dahab,Main Branch,Paid
+12/01/2026,1008,Camel Milk 1L,Dairy,3,$1.80,$5.40,1.35,Hodan Warsame,063 4123456,Deyn,Market Stall,Paid
+12/01/2026,1008,Cooking Oil 1L,Groceries,1,$2.25,$2.25,1.90,Hodan Warsame,063 4123456,Deyn,Market Stall,Paid
+12/01/2026,1008,Phone Charger,Electronics,1,$4.50,$4.50,5.00,Hodan Warsame,063 4123456,Deyn,Market Stall,Paid
+15/01/2026,1009,Camel Milk 1L,Dairy,1,$1.80,$1.80,1.35,hodan warsame,+252 63 4123456,e-Dahab,Main Branch,Paid
+15/01/2026,1009,Basmati Rice,Groceries,1.5,$1.40,$2.10,1.05,hodan warsame,+252 63 4123456,e-Dahab,Main Branch,Paid
+15/01/2026,1010,Camel Milk 1L,Dairy,1,$1.80,$1.80,1.35,Axmed Cali,0634555111,Bank transfer,Market Stall,Paid
+15/01/2026,1010,Bananas,Fruit,0.25,$0.95,$0.24,,Axmed Cali,0634555111,Bank transfer,Market Stall,Paid
+15/01/2026,1010,Phone Charger,Electronics,3,$4.50,$13.50,5.00,Axmed Cali,0634555111,Bank transfer,Market Stall,Paid
+17/01/2026,1011,Bananas,Fruit,1.5,$0.95,$1.43,,Hodan Warsame,063 4123456,Bank transfer,Market Stall,Paid
+17/01/2026,1011,Laundry Soap,Cleaning,4,$0.75,$3.00,0.50,Hodan Warsame,063 4123456,Bank transfer,Market Stall,Paid
+17/01/2026,1011,Camel Milk 1L,Dairy,3,$1.80,$5.40,1.35,Hodan Warsame,063 4123456,Bank transfer,Market Stall,Paid
+18/01/2026,1012,Basmati Rice,Groceries,1.5,$1.40,$2.10,1.05,Axmed Cali,0634555111,ZAAD,Main Branch,Returned
+18/01/2026,1012,Sugar,Groceries,0.5,$1.10,$0.55,0.92,Axmed Cali,0634555111,ZAAD,Main Branch,Returned
+18/01/2026,1013,Basmati Rice,Groceries,2.75,$1.40,$3.85,1.05,hodan warsame,+252 63 4123456,Card,Market Stall,Paid
+18/01/2026,1013,Sugar,Groceries,2.75,$1.10,$3.03,0.92,hodan warsame,+252 63 4123456,Card,Market Stall,Paid
+21/01/2026,1014,Camel Milk 1L,Dairy,2,$1.80,$3.60,1.35,hodan warsame,+252 63 4123456,Card,Market Stall,Paid
+21/01/2026,1014,Cooking Oil 1L,Groceries,2,$2.25,$4.50,1.90,hodan warsame,+252 63 4123456,Card,Market Stall,Paid
+21/01/2026,1014,Phone Charger,Electronics,1,$4.50,$4.50,5.00,hodan warsame,+252 63 4123456,Card,Market Stall,Paid
+21/01/2026,1015,Sugar,Groceries,0.5,$1.10,$0.55,0.92,hodan warsame,+252 63 4123456,ZAAD,Main Branch,Paid
+21/01/2026,1015,Basmati Rice,Groceries,1.5,$1.40,$2.10,1.05,hodan warsame,+252 63 4123456,ZAAD,Main Branch,Paid
+21/01/2026,1015,Camel Milk 1L,Dairy,3,$1.80,$5.40,1.35,hodan warsame,+252 63 4123456,ZAAD,Main Branch,Paid
+22/01/2026,1016,Bananas,Fruit,0.25,$0.95,$0.24,,,,Deyn,Market Stall,Paid
+22/01/2026,1016,Cooking Oil 1L,Groceries,4,$2.25,$9.00,1.90,,,Deyn,Market Stall,Paid
+22/01/2026,1016,Sugar,Groceries,2.75,$1.10,$3.03,0.92,,,Deyn,Market Stall,Paid
+24/01/2026,1017,Camel Milk 1L,Dairy,1,$1.80,$1.80,1.35,,,Cash,Market Stall,Paid
+24/01/2026,1017,Basmati Rice,Groceries,0.5,$1.40,$0.70,1.05,,,Cash,Market Stall,Paid
+24/01/2026,1017,Sugar,Groceries,2.75,$1.10,$3.03,0.92,,,Cash,Market Stall,Paid
+24/01/2026,1018,Basmati Rice,Groceries,0.5,$1.40,$0.70,1.05,hodan warsame,+252 63 4123456,Cash,Market Stall,Paid
+24/01/2026,1018,Phone Charger,Electronics,1,$4.50,$4.50,5.00,hodan warsame,+252 63 4123456,Cash,Market Stall,Paid
+24/01/2026,1018,Laundry Soap,Cleaning,3,$0.75,$2.25,0.50,hodan warsame,+252 63 4123456,Cash,Market Stall,Paid
+27/01/2026,1019,Laundry Soap,Cleaning,3,$0.75,$2.25,0.50,Hodan Warsame,063 4123456,ZAAD,Market Stall,Paid
+29/01/2026,1020,Camel Milk 1L,Dairy,4,$1.80,$7.20,1.35,,,Cash,Main Branch,Paid
+29/01/2026,1020,Phone Charger,Electronics,3,$4.50,$13.50,5.00,,,Cash,Main Branch,Paid
+29/01/2026,1021,Cooking Oil 1L,Groceries,4,$2.25,$9.00,1.90,Hodan Warsame,063 4123456,ZAAD,Main Branch,Paid
+29/01/2026,1021,Laundry Soap,Cleaning,2,$0.75,$1.50,0.50,Hodan Warsame,063 4123456,ZAAD,Main Branch,Paid
+29/01/2026,1021,Phone Charger,Electronics,1,$4.50,$4.50,5.00,Hodan Warsame,063 4123456,ZAAD,Main Branch,Paid
+30/01/2026,1022,Cooking Oil 1L,Groceries,3,$2.25,$6.75,1.90,hodan warsame,+252 63 4123456,Bank transfer,Main Branch,Paid
+30/01/2026,1022,Laundry Soap,Cleaning,3,$0.75,$2.25,0.50,hodan warsame,+252 63 4123456,Bank transfer,Main Branch,Paid
+30/01/2026,1022,Basmati Rice,Groceries,0.5,$1.40,$0.70,1.05,hodan warsame,+252 63 4123456,Bank transfer,Main Branch,Paid
+30/01/2026,1023,Sugar,Groceries,0.5,$1.10,$0.55,0.92,Axmed Cali,0634555111,ZAAD,Market Stall,Paid
+30/01/2026,1023,Bananas,Fruit,2.75,$0.95,$2.61,,Axmed Cali,0634555111,ZAAD,Market Stall,Paid
+30/01/2026,1023,Phone Charger,Electronics,2,$4.50,$9.00,5.00,Axmed Cali,0634555111,ZAAD,Market Stall,Paid
+31/01/2026,1024,Phone Charger,Electronics,3,$4.50,$13.50,5.00,Axmed Cali,0634555111,Bank transfer,Main Branch,Paid
+31/01/2026,1025,Bananas,Fruit,1.5,$0.95,$1.43,,,,e-Dahab,Main Branch,Paid
+31/01/2026,1025,Cooking Oil 1L,Groceries,3,$2.25,$6.75,1.90,,,e-Dahab,Main Branch,Paid
+31/01/2026,1025,Camel Milk 1L,Dairy,1,$1.80,$1.80,1.35,,,e-Dahab,Main Branch,Paid
+01/02/2026,1026,Sugar,Groceries,0.25,$1.10,$0.28,0.92,hodan warsame,+252 63 4123456,Card,Main Branch,Paid
+01/02/2026,1026,Camel Milk 1L,Dairy,4,$1.80,$7.20,1.35,hodan warsame,+252 63 4123456,Card,Main Branch,Paid
+04/02/2026,1027,Phone Charger,Electronics,2,$4.50,$9.00,5.00,Hodan Warsame,063 4123456,Bank transfer,Main Branch,Paid
+04/02/2026,1027,Laundry Soap,Cleaning,4,$0.75,$3.00,0.50,Hodan Warsame,063 4123456,Bank transfer,Main Branch,Paid
+04/02/2026,1028,Phone Charger,Electronics,4,$4.50,$18.00,5.00,hodan warsame,+252 63 4123456,Card,Market Stall,Paid
+06/02/2026,1029,Sugar,Groceries,0.25,$1.10,$0.28,0.92,Hodan Warsame,063 4123456,Bank transfer,Main Branch,Paid
+06/02/2026,1030,Sugar,Groceries,2.75,$1.10,$3.03,0.92,hodan warsame,+252 63 4123456,Deyn,Market Stall,Paid
+06/02/2026,1030,Bananas,Fruit,1.5,$0.95,$1.43,,hodan warsame,+252 63 4123456,Deyn,Market Stall,Paid
+06/02/2026,1030,Laundry Soap,Cleaning,2,$0.75,$1.50,0.50,hodan warsame,+252 63 4123456,Deyn,Market Stall,Paid
+09/02/2026,1031,Laundry Soap,Cleaning,2,$0.75,$1.50,0.50,Hodan Warsame,063 4123456,Cash,Main Branch,Paid
+09/02/2026,1031,Sugar,Groceries,0.5,$1.10,$0.55,0.92,Hodan Warsame,063 4123456,Cash,Main Branch,Paid
+09/02/2026,1031,Camel Milk 1L,Dairy,1,$1.80,$1.80,1.35,Hodan Warsame,063 4123456,Cash,Main Branch,Paid
+11/02/2026,1032,Cooking Oil 1L,Groceries,4,$2.25,$9.00,1.90,Axmed Cali,0634555111,Deyn,Main Branch,Paid
+11/02/2026,1032,Phone Charger,Electronics,2,$4.50,$9.00,5.00,Axmed Cali,0634555111,Deyn,Main Branch,Paid
+11/02/2026,1032,Bananas,Fruit,0.25,$0.95,$0.24,,Axmed Cali,0634555111,Deyn,Main Branch,Paid
+14/02/2026,1033,Sugar,Groceries,0.25,$1.10,$0.28,0.92,,,Bank transfer,Market Stall,Paid
+14/02/2026,1033,Bananas,Fruit,2.75,$0.95,$2.61,,,,Bank transfer,Market Stall,Paid
+14/02/2026,1033,Phone Charger,Electronics,2,$4.50,$9.00,5.00,,,Bank transfer,Market Stall,Paid
+14/02/2026,1034,Camel Milk 1L,Dairy,1,$1.80,$1.80,1.35,Hodan Warsame,063 4123456,ZAAD,Main Branch,Paid
+17/02/2026,1035,Bananas,Fruit,0.25,$0.95,$0.24,,Axmed Cali,0634555111,Bank transfer,Market Stall,Returned
+18/02/2026,1036,Camel Milk 1L,Dairy,1,$1.80,$1.80,1.35,Axmed Cali,0634555111,Cash,Main Branch,Paid
+18/02/2026,1036,Bananas,Fruit,2.75,$0.95,$2.61,,Axmed Cali,0634555111,Cash,Main Branch,Paid
+18/02/2026,1036,Basmati Rice,Groceries,1.5,$1.40,$2.10,1.05,Axmed Cali,0634555111,Cash,Main Branch,Paid
+21/02/2026,1037,Sugar,Groceries,1.5,$1.10,$1.65,0.92,Axmed Cali,0634555111,Card,Market Stall,Paid
+21/02/2026,1037,Laundry Soap,Cleaning,2,$0.75,$1.50,0.50,Axmed Cali,0634555111,Card,Market Stall,Paid
+21/02/2026,1037,Bananas,Fruit,2.75,$0.95,$2.61,,Axmed Cali,0634555111,Card,Market Stall,Paid
+22/02/2026,1038,Basmati Rice,Groceries,0.5,$1.40,$0.70,1.05,Hodan Warsame,063 4123456,Card,Market Stall,Paid
+22/02/2026,1038,Laundry Soap,Cleaning,4,$0.75,$3.00,0.50,Hodan Warsame,063 4123456,Card,Market Stall,Paid
+22/02/2026,1039,Phone Charger,Electronics,2,$4.50,$9.00,5.00,Hodan Warsame,063 4123456,ZAAD,Market Stall,Paid
+25/02/2026,1040,Sugar,Groceries,0.25,$1.10,$0.28,0.92,hodan warsame,+252 63 4123456,e-Dahab,Main Branch,Paid
+25/02/2026,1040,Laundry Soap,Cleaning,4,$0.75,$3.00,0.50,hodan warsame,+252 63 4123456,e-Dahab,Main Branch,Paid
+25/02/2026,1041,Laundry Soap,Cleaning,4,$0.75,$3.00,0.50,,,ZAAD,Main Branch,Paid
+28/02/2026,1042,Cooking Oil 1L,Groceries,3,$2.25,$6.75,1.90,Axmed Cali,0634555111,Card,Main Branch,Paid
+28/02/2026,1042,Basmati Rice,Groceries,0.25,$1.40,$0.35,1.05,Axmed Cali,0634555111,Card,Main Branch,Paid
+28/02/2026,1043,Laundry Soap,Cleaning,4,$0.75,$3.00,0.50,Axmed Cali,0634555111,Deyn,Market Stall,Paid
+28/02/2026,1043,Basmati Rice,Groceries,1.5,$1.40,$2.10,1.05,Axmed Cali,0634555111,Deyn,Market Stall,Paid
+03/03/2026,1044,Basmati Rice,Groceries,1.5,$1.40,$2.10,1.05,Hodan Warsame,063 4123456,Cash,Main Branch,Paid
+03/03/2026,1045,Phone Charger,Electronics,4,$4.50,$18.00,5.00,Axmed Cali,0634555111,Cash,Main Branch,Paid
+03/03/2026,1045,Sugar,Groceries,1.5,$1.10,$1.65,0.92,Axmed Cali,0634555111,Cash,Main Branch,Paid
+05/03/2026,1046,Cooking Oil 1L,Groceries,1,$2.25,$2.25,1.90,,,Bank transfer,Market Stall,Paid
+08/03/2026,1047,Laundry Soap,Cleaning,1,$0.75,$0.75,0.50,,,Cash,Market Stall,Paid
+10/03/2026,1048,Camel Milk 1L,Dairy,1,$1.80,$1.80,1.35,hodan warsame,+252 63 4123456,Cash,Market Stall,Paid
+12/03/2026,1049,Bananas,Fruit,0.5,$0.95,$0.48,,Axmed Cali,0634555111,Deyn,Main Branch,Paid
+12/03/2026,1050,Sugar,Groceries,0.5,$1.10,$0.55,0.92,Hodan Warsame,063 4123456,ZAAD,Market Stall,Paid
+14/03/2026,1051,Laundry Soap,Cleaning,3,$0.75,$2.25,0.50,hodan warsame,+252 63 4123456,e-Dahab,Market Stall,Paid
+14/03/2026,1051,Sugar,Groceries,0.25,$1.10,$0.28,0.92,hodan warsame,+252 63 4123456,e-Dahab,Market Stall,Paid
+14/03/2026,1051,Cooking Oil 1L,Groceries,3,$2.25,$6.75,1.90,hodan warsame,+252 63 4123456,e-Dahab,Market Stall,Paid
+14/03/2026,1052,Bananas,Fruit,2.75,$0.95,$2.61,,Hodan Warsame,063 4123456,Cash,Main Branch,Paid
+14/03/2026,1052,Phone Charger,Electronics,2,$4.50,$9.00,5.00,Hodan Warsame,063 4123456,Cash,Main Branch,Paid
+14/03/2026,1052,Sugar,Groceries,2.75,$1.10,$3.03,0.92,Hodan Warsame,063 4123456,Cash,Main Branch,Paid
+15/03/2026,1053,Cooking Oil 1L,Groceries,2,$2.25,$4.50,1.90,,,Deyn,Market Stall,Paid
+15/03/2026,1053,Laundry Soap,Cleaning,3,$0.75,$2.25,0.50,,,Deyn,Market Stall,Paid
+15/03/2026,1053,Sugar,Groceries,0.5,$1.10,$0.55,0.92,,,Deyn,Market Stall,Paid
+15/03/2026,1054,Phone Charger,Electronics,2,$4.50,$9.00,5.00,hodan warsame,+252 63 4123456,Card,Market Stall,Paid
+16/03/2026,1055,Basmati Rice,Groceries,2.75,$1.40,$3.85,1.05,Axmed Cali,0634555111,Card,Main Branch,Paid
+19/03/2026,1056,Camel Milk 1L,Dairy,2,$1.80,$3.60,1.35,hodan warsame,+252 63 4123456,Bank transfer,Market Stall,Paid
+19/03/2026,1057,Cooking Oil 1L,Groceries,3,$2.25,$6.75,1.90,hodan warsame,+252 63 4123456,e-Dahab,Market Stall,Paid
+21/03/2026,1058,Cooking Oil 1L,Groceries,2,$2.25,$4.50,1.90,hodan warsame,+252 63 4123456,Cash,Market Stall,Returned
+21/03/2026,1059,Camel Milk 1L,Dairy,3,$1.80,$5.40,1.35,Hodan Warsame,063 4123456,e-Dahab,Market Stall,Paid
+24/03/2026,1060,Cooking Oil 1L,Groceries,1,$2.25,$2.25,1.90,hodan warsame,+252 63 4123456,Deyn,Main Branch,Paid
+25/03/2026,1061,Cooking Oil 1L,Groceries,2,$2.25,$4.50,1.90,Hodan Warsame,063 4123456,Card,Main Branch,Paid
+25/03/2026,1061,Laundry Soap,Cleaning,1,$0.75,$0.75,0.50,Hodan Warsame,063 4123456,Card,Main Branch,Paid
+25/03/2026,1062,Laundry Soap,Cleaning,2,$0.75,$1.50,0.50,hodan warsame,+252 63 4123456,Bank transfer,Market Stall,Paid
+25/03/2026,1062,Camel Milk 1L,Dairy,3,$1.80,$5.40,1.35,hodan warsame,+252 63 4123456,Bank transfer,Market Stall,Paid
+28/03/2026,1063,Laundry Soap,Cleaning,1,$0.75,$0.75,0.50,Hodan Warsame,063 4123456,Bank transfer,Market Stall,Paid
+28/03/2026,1063,Bananas,Fruit,0.5,$0.95,$0.48,,Hodan Warsame,063 4123456,Bank transfer,Market Stall,Paid
+28/03/2026,1063,Sugar,Groceries,0.25,$1.10,$0.28,0.92,Hodan Warsame,063 4123456,Bank transfer,Market Stall,Paid
+28/03/2026,1999,Biscuits,Snacks,3,,$1.00,0.20,,,Cash,Main Branch,Paid

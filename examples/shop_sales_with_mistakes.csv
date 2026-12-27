@@ -1,0 +1,10 @@
+Date,Receipt No,Product,Category,Qty,Price,Total,Cost,Customer,Phone,Payment,Branch,Status
+03/01/2026,1001,Phone Charger,Electronics,1,$4.50,$4.50,5.00,hodan warsame,+252 63 4123456,Card,Main Branch,Paid
+03/01/2026,1002,Sugar,Groceries,2.75,$1.10,$3.03,0.92,Axmed Cali,0634555111,Deyn,Main Branch,Paid
+03/01/2026,1002,Basmati Rice,Groceries,2.75,$1.40,$3.85,1.05,Axmed Cali,0634555111,Deyn,Main Branch,Paid
+03/01/2026,1002,Laundry Soap,Cleaning,1,$0.75,$0.75,0.50,Axmed Cali,0634555111,Deyn,Main Branch,Paid
+31/02/2026,2001,Sugar,Groceries,1,$1.10,$1.10,0.92,,,Cash,Main Branch,Paid
+05/01/2026,2002,Sugar,Groceries,two,$1.10,$2.20,0.92,,,Cash,Main Branch,Paid
+05/01/2026,2003,,Groceries,1,$1.10,$1.10,,,,Cash,Main Branch,Paid
+05/01/2026,2004,Sugar,Groceries,2,$1.10,$9.00,0.92,,,Cash,Main Branch,Paid
+05/01/2026,2005,Sugar,Groceries,-1,$1.10,,0.92,,,Cash,Main Branch,Paid

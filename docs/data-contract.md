@@ -14,6 +14,20 @@ deterministically (`random.Random(42)`), so every run produces identical files.
 - Timestamps: ISO 8601 without timezone, local time (`2024-03-05T14:22:10`)
 - Dates: `YYYY-MM-DD`
 
+## What is a rule and what is only the demo
+
+The tables below describe the demo chain. A real shop, imported with `pipeline/import_shop.py`,
+uses the same files and columns, but any store type, category, channel and payment method is
+accepted as long as it is not empty, and there is no fixed sales period.
+
+These hold for every shop, and the quality gate enforces them:
+
+- orders are dated from 2000 on and not in the future;
+- `status` is `completed`, `cancelled` or `returned`;
+- `quantity` is above 0, with up to 3 decimals for goods sold by weight;
+- a line's discount is never more than quantity × unit price;
+- `unit_cost` may be empty, which leaves the product without a margin.
+
 ## Files (`data/raw/*.csv`, UTF-8, comma-separated, header row)
 
 ### `stores.csv` (~8 rows)
@@ -77,7 +91,7 @@ order after a status change. The row with the **latest `updated_at` wins**.
 | order_item_id | `1` | integer, unique |
 | order_id | `100001` | every item belongs to an order in `orders.csv` |
 | product_id | `101` | **~0.1% reference a product missing from `products.csv`** |
-| quantity | `2` | integer ≥ 1 |
+| quantity | `2` | above 0, up to 3 decimals; the demo only has whole numbers |
 | unit_price | `6.25` | price **at time of sale** (may differ from today's list price) |
 | discount_amount | `0.50` | line-level discount in USD; **empty means 0**; never more than quantity × unit_price |
 

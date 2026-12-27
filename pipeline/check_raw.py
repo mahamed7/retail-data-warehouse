@@ -46,8 +46,7 @@ RAW_SCHEMA = "raw"
 RESULTS_TABLE = "_quality_results"
 SAMPLE_SIZE = 3
 
-SALES_START = date(2024, 1, 1)
-SALES_END = date(2025, 12, 31)
+EARLIEST_SALE = date(2000, 1, 1)  # anything older is a typing or date-format mistake
 
 CONNECTION_DEFAULTS = {
     "PGHOST": "localhost",
@@ -76,12 +75,6 @@ REQUIRED_COLUMNS: dict[str, tuple[str, ...]] = {
     ),
 }
 
-STORE_TYPES = ("Supermarket", "Mini-mart", "Wholesale")
-CATEGORIES = (
-    "Groceries", "Beverages", "Household", "Personal Care", "Electronics", "Fresh Produce",
-)
-CHANNELS = ("in_store", "mobile_app", "phone")
-PAYMENT_METHODS = ("cash", "zaad", "edahab", "card")
 STATUSES = ("completed", "cancelled", "returned")
 
 ERROR = "error"
@@ -122,10 +115,11 @@ def not_in(column: str, allowed: Sequence[str]) -> str:
     return f"({missing(column)} or trim({column}) not in ({values}))"
 
 
-def outside_period(column: str, pg_type: str) -> str:
+def implausible_date(column: str, pg_type: str) -> str:
+    """Before 2000 or in the future; one day of slack covers a database in another time zone."""
     return guarded(
         column, pg_type,
-        f"({{v}})::date not between date '{SALES_START}' and date '{SALES_END}'",
+        f"({{v}})::date not between date '{EARLIEST_SALE}' and current_date + 1",
     )
 
 
@@ -177,8 +171,7 @@ CHECKS: tuple[Check, ...] = (
     # stores: a full snapshot every batch
     row_count_check("stores", 1, ERROR),
     Check("store_id_valid", "stores", ERROR, "store_id is a present integer.", bad_key("store_id")),
-    Check("store_type_in_contract", "stores", ERROR, "store_type is a contract value.",
-          not_in("store_type", STORE_TYPES)),
+    Check("store_type_present", "stores", ERROR, "store_type is not empty.", missing("store_type")),
     Check("opened_date_valid", "stores", ERROR, "opened_date parses as a date.",
           not_of_type("opened_date", "date")),
 
@@ -186,17 +179,19 @@ CHECKS: tuple[Check, ...] = (
     row_count_check("products", 1, ERROR),
     Check("product_id_valid", "products", ERROR, "product_id is a present integer.",
           bad_key("product_id")),
-    Check("prices_are_numeric", "products", ERROR, "unit_cost and unit_price parse as numbers.",
-          f"({missing('unit_cost')} or {missing('unit_price')} or "
+    Check("prices_are_numeric", "products", ERROR, "unit_price is a number; unit_cost is a number or empty.",
+          f"({missing('unit_price')} or "
           f"{not_of_type('unit_cost', 'numeric')} or {not_of_type('unit_price', 'numeric')})"),
-    Check("price_above_cost", "products", ERROR, "unit_price is greater than unit_cost.",
+    Check("unit_cost_known", "products", WARN,
+          "unit_cost is filled in; without it the product has no margin.", missing("unit_cost")),
+    Check("price_above_cost", "products", WARN,
+          "unit_price is greater than unit_cost (selling at a loss is allowed, but worth a look).",
           "(case when pg_input_is_valid(trim(unit_cost), 'numeric') "
           "and pg_input_is_valid(trim(unit_price), 'numeric') "
           "then trim(unit_price)::numeric <= trim(unit_cost)::numeric else false end)"),
     Check("is_active_boolean", "products", ERROR, "is_active is true or false.",
           not_in("lower(is_active)", ("true", "false"))),
-    Check("category_in_contract", "products", ERROR, "category is a contract value.",
-          not_in("category", CATEGORIES)),
+    Check("category_present", "products", ERROR, "category is not empty.", missing("category")),
 
     # customers
     Check("customer_id_valid", "customers", ERROR, "customer_id is a present integer.",
@@ -216,9 +211,9 @@ CHECKS: tuple[Check, ...] = (
     Check("timestamps_valid", "orders", ERROR, "order_ts and updated_at parse as timestamps.",
           f"({missing('order_ts')} or {missing('updated_at')} or "
           f"{not_of_type('order_ts', 'timestamp')} or {not_of_type('updated_at', 'timestamp')})"),
-    Check("order_ts_in_sales_period", "orders", ERROR,
-          f"order_ts falls between {SALES_START} and {SALES_END}.",
-          outside_period("order_ts", "timestamp")),
+    Check("order_ts_plausible", "orders", ERROR,
+          f"order_ts is not before {EARLIEST_SALE} and not in the future.",
+          implausible_date("order_ts", "timestamp")),
     Check("updated_after_order", "orders", ERROR, "updated_at is not before order_ts.",
           f"(case when pg_input_is_valid(trim(order_ts), 'timestamp') "
           f"and pg_input_is_valid(trim(updated_at), 'timestamp') "
@@ -229,10 +224,9 @@ CHECKS: tuple[Check, ...] = (
           batch_only=True),
     Check("status_in_contract", "orders", ERROR, "status is a contract value.",
           not_in("lower(status)", STATUSES)),
-    Check("channel_in_contract", "orders", ERROR, "channel is a contract value.",
-          not_in("lower(channel)", CHANNELS)),
-    Check("payment_method_in_contract", "orders", ERROR, "payment_method is a contract value.",
-          not_in("lower(payment_method)", PAYMENT_METHODS)),
+    Check("channel_present", "orders", ERROR, "channel is not empty.", missing("channel")),
+    Check("payment_method_present", "orders", ERROR, "payment_method is not empty.",
+          missing("payment_method")),
     Check("store_exists", "orders", ERROR, "store_id is a known store.",
           f"(pg_input_is_valid(trim(store_id), 'integer') and not exists ("
           f"select 1 from {RAW_SCHEMA}.stores as s where trim(s.store_id) = trim(batch.store_id)))"),
@@ -248,8 +242,10 @@ CHECKS: tuple[Check, ...] = (
     Check("ids_valid", "order_items", ERROR,
           "order_item_id, order_id and product_id are present integers.",
           f"({bad_key('order_item_id')} or {bad_key('order_id')} or {bad_key('product_id')})"),
-    Check("quantity_positive_integer", "order_items", ERROR, "quantity is an integer of at least 1.",
-          f"({bad_key('quantity')} or {guarded('quantity', 'integer', '{v} < 1')})"),
+    Check("quantity_positive", "order_items", ERROR,
+          "quantity is a number above 0 (fractions are fine, for goods sold by weight).",
+          f"({missing('quantity')} or {not_of_type('quantity', 'numeric')} or "
+          f"{guarded('quantity', 'numeric', '{v} <= 0')})"),
     Check("amounts_valid", "order_items", ERROR,
           "unit_price is a non-negative number; discount_amount is empty or a non-negative number.",
           f"({missing('unit_price')} or {not_of_type('unit_price', 'numeric')} or "
@@ -259,9 +255,9 @@ CHECKS: tuple[Check, ...] = (
     Check("discount_within_line_total", "order_items", ERROR,
           "discount_amount never exceeds quantity * unit_price.",
           "(case when pg_input_is_valid(trim(discount_amount), 'numeric') "
-          "and pg_input_is_valid(trim(quantity), 'integer') "
+          "and pg_input_is_valid(trim(quantity), 'numeric') "
           "and pg_input_is_valid(trim(unit_price), 'numeric') "
-          "then trim(discount_amount)::numeric > trim(quantity)::integer * trim(unit_price)::numeric "
+          "then trim(discount_amount)::numeric > round(trim(quantity)::numeric * trim(unit_price)::numeric, 2) "
           "else false end)"),
     Check("order_exists", "order_items", ERROR, "Every line belongs to a loaded order.",
           f"(not exists (select 1 from {RAW_SCHEMA}.orders as o "
