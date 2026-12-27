@@ -7,7 +7,7 @@
 <p><a class="button" href="{% url 'uploads:create' shop.id %}">{% translate "Upload a sales file" %}</a></p>
 {% for upload in uploads %}
 <a class="card" href="{% url 'uploads:detail' shop.id upload.id %}"><strong>{{ upload.original_name }}</strong><br>
-{{ upload.get_status_display }} · {{ upload.created_at|date:"DATETIME_FORMAT" }}</a>
+<span class="badge {{ upload.badge }}">{{ upload.get_status_display }}</span> {{ upload.created_at|date:"DATETIME_FORMAT" }}</a>
 {% empty %}
 <p class="card">{% translate "No files yet." %}</p>
 {% endfor %}

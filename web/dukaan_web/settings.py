@@ -95,6 +95,7 @@ PASSWORD_RESET_TIMEOUT = 24 * 60 * 60  # emailed links, for sign-up too
 django.conf.locale.LANG_INFO["so"] = {"bidi": False, "code": "so", "name": "Somali", "name_local": "Soomaali"}
 LANGUAGES = [("en", "English"), ("so", "Soomaali")]
 LANGUAGE_CODE = "en"
+FORMAT_MODULE_PATH = "dukaan_web.formats"
 LOCALE_PATHS = [BASE_DIR / "locale"]
 USE_I18N = True
 USE_TZ = True
