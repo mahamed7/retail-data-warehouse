@@ -10,7 +10,7 @@ Each phase ships as its own commits on `main`, with CI green before the next pha
 | --- | --- | --- | --- |
 | 1 | Daily batch mode | – | ✅ done |
 | 2 | History and incremental models | 1 | ✅ done |
-| 3 | Orchestration with Airflow | 1 | 🟡 DAG done; local stack not yet run |
+| 3 | Orchestration with Airflow | 1 | ✅ done |
 | 4 | Raw-layer quality gate | 1 | ✅ done |
 | 5 | Live dashboard on GitHub Pages | – | ✅ done |
 
@@ -49,7 +49,7 @@ phases 2 to 4. The interface is fixed in [data-contract.md § Daily batches](dat
 ## Phase 3: Orchestration with Airflow
 
 - [x] **3.1 DAG `dukaan_daily_elt`.** Daily schedule with catchup, so backfills work. Tasks: `extract` (generator `--run-date {{ ds }}`) → `load` (append) → `dbt_source_freshness` → `dbt_build` → `publish_dashboard_data`. Retries, timeouts and an `on_failure_callback` that logs a clear alert.
-- [ ] **3.2 Local stack** *(written, not yet run end to end)*. `orchestration/docker-compose.airflow.yml`: Airflow standalone plus the warehouse Postgres, with the repo mounted.
+- [x] **3.2 Local stack.** `orchestration/docker-compose.airflow.yml`: Airflow standalone plus the warehouse Postgres, with the repo mounted. `.github/workflows/airflow-e2e.yml` runs it end to end: six daily runs, a replay and one scheduled run, with totals matching the daily-batches job.
 - [x] **3.3 DAG integrity test in CI** *(28 tests pass)*. The DAG imports with no errors, has the expected task order, and its schedule and catchup settings are as designed.
 
 ## Phase 4: Raw-layer quality gate

@@ -337,7 +337,7 @@ The v2 plan, with every task and its "done when" condition, is in [`docs/roadmap
 
 - [x] **Phase 1:** daily batch mode with idempotent loads
 - [x] **Phase 2:** SCD type 2 products, point-in-time cost, incremental `fct_sales`
-- [x] **Phase 3:** Airflow DAG with CI integrity tests *(local Docker stack not yet run end to end)*
+- [x] **Phase 3:** Airflow DAG with CI integrity tests, and the full Docker stack run end to end in CI
 - [x] **Phase 4:** quality gate on each raw batch before dbt runs
 - [x] **Phase 5:** [live dashboard](https://mahamed7.github.io/retail-data-warehouse/) built from the marts and published to GitHub Pages by CI
 

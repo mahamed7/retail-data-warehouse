@@ -121,11 +121,16 @@ jobs:
           { grep -rlE 'ERROR|Task failed' orchestration/logs --include='attempt=*.log' || true; } | head -3 |
             while read -r file; do annotate "$file" < "$file"; done
 
+      # Airflow puts colons in its log paths, which artifacts do not allow, so pack them.
+      - name: Pack the Airflow logs
+        if: always()
+        run: tar -czf "$RUNNER_TEMP/airflow-logs.tar.gz" -C orchestration logs
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: airflow-logs
-          path: orchestration/logs/
+          path: ${{ runner.temp }}/airflow-logs.tar.gz
           if-no-files-found: ignore
 
       - name: Stop the stack
